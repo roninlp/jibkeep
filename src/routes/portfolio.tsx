@@ -1,7 +1,8 @@
 import { convexQuery, useConvexMutation } from "@convex-dev/react-query";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useState } from "react";
+import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -16,10 +17,13 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
+import { useAppForm, withForm } from "@/lib/forms/app-form";
+import {
+	createSchemaValidators,
+	toOptionalTrimmedString,
+} from "@/lib/forms/form-options";
 import { api } from "../../convex/_generated/api";
 
 export const Route = createFileRoute("/portfolio")({
@@ -36,24 +40,54 @@ type BucketFormState = {
 	notes: string;
 };
 
-const DEFAULT_FORM: BucketFormState = {
+const DEFAULT_BUCKET_FORM: BucketFormState = {
 	name: "",
 	notes: "",
 };
 
-function toOptionalString(value: string) {
-	const trimmed = value.trim();
-	return trimmed.length > 0 ? trimmed : undefined;
-}
+const bucketFormSchema = z.object({
+	name: z
+		.string()
+		.trim()
+		.min(1, "نام سبد الزامی است.")
+		.max(120, "نام سبد باید حداکثر ۱۲۰ کاراکتر باشد."),
+	notes: z.string().max(1000, "یادداشت باید حداکثر ۱۰۰۰ کاراکتر باشد."),
+});
+
+const BucketFields = withForm({
+	defaultValues: DEFAULT_BUCKET_FORM,
+	props: {
+		nameLabel: "نام سبد",
+		notesLabel: "یادداشت",
+		notesPlaceholder: "",
+	},
+	render: function Render({ form, nameLabel, notesLabel, notesPlaceholder }) {
+		return (
+			<FieldGroup>
+				<form.AppField name="name">
+					{(field) => (
+						<field.TextInputField label={nameLabel} autoComplete="off" />
+					)}
+				</form.AppField>
+				<form.AppField name="notes">
+					{(field) => (
+						<field.TextareaField
+							label={notesLabel}
+							placeholder={notesPlaceholder}
+						/>
+					)}
+				</form.AppField>
+			</FieldGroup>
+		);
+	},
+});
 
 function PortfolioPage() {
 	const navigate = useNavigate();
 	const { data: session } = authClient.useSession();
-	const createNameId = useId();
-	const createNotesId = useId();
-	const editNameId = useId();
-	const editNotesId = useId();
 	const [isSigningOut, setIsSigningOut] = useState(false);
+	const [createError, setCreateError] = useState<string | null>(null);
+	const [editError, setEditError] = useState<string | null>(null);
 
 	const activeBucketsQuery = useQuery(
 		convexQuery(api.portfolio.listActiveBuckets, {}),
@@ -72,11 +106,61 @@ function PortfolioPage() {
 	const archiveBucketMutation = useMutation({ mutationFn: archiveBucketFn });
 	const restoreBucketMutation = useMutation({ mutationFn: restoreBucketFn });
 
-	const [createForm, setCreateForm] = useState<BucketFormState>(DEFAULT_FORM);
 	const [editingBucketId, setEditingBucketId] = useState<
 		(string & { __tableName: "buckets" }) | null
 	>(null);
-	const [editForm, setEditForm] = useState<BucketFormState>(DEFAULT_FORM);
+
+	const createForm = useAppForm({
+		defaultValues: DEFAULT_BUCKET_FORM,
+		validators: createSchemaValidators(bucketFormSchema, "submitOnly"),
+		onSubmit: async ({ value }) => {
+			setCreateError(null);
+			try {
+				await createBucketMutation.mutateAsync({
+					name: value.name,
+					notes: toOptionalTrimmedString(value.notes),
+				});
+				createForm.reset();
+			} catch (error) {
+				if (error instanceof Error) {
+					setCreateError(error.message);
+					return;
+				}
+
+				setCreateError("خطا در ایجاد سبد. لطفاً دوباره تلاش کنید.");
+			}
+		},
+	});
+
+	const editForm = useAppForm({
+		defaultValues: DEFAULT_BUCKET_FORM,
+		validators: createSchemaValidators(bucketFormSchema, "submitOnly"),
+		onSubmit: async ({ value }) => {
+			if (!editingBucketId) {
+				setEditError("سبد برای ویرایش انتخاب نشده است.");
+				return;
+			}
+
+			setEditError(null);
+			try {
+				await updateBucketMutation.mutateAsync({
+					bucketId: editingBucketId,
+					name: value.name,
+					notes: toOptionalTrimmedString(value.notes),
+				});
+
+				setEditingBucketId(null);
+				editForm.reset();
+			} catch (error) {
+				if (error instanceof Error) {
+					setEditError(error.message);
+					return;
+				}
+
+				setEditError("خطا در ذخیره تغییرات. لطفاً دوباره تلاش کنید.");
+			}
+		},
+	});
 
 	const activeBuckets = activeBucketsQuery.data ?? [];
 	const archivedBuckets = (allBucketsQuery.data ?? []).filter(
@@ -85,29 +169,6 @@ function PortfolioPage() {
 
 	const isLoading = activeBucketsQuery.isPending || allBucketsQuery.isPending;
 	const hasError = activeBucketsQuery.error || allBucketsQuery.error;
-
-	const onCreateSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		await createBucketMutation.mutateAsync({
-			name: createForm.name,
-			notes: toOptionalString(createForm.notes),
-		});
-		setCreateForm(DEFAULT_FORM);
-	};
-
-	const onEditSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		if (!editingBucketId) return;
-
-		await updateBucketMutation.mutateAsync({
-			bucketId: editingBucketId,
-			name: editForm.name,
-			notes: toOptionalString(editForm.notes),
-		});
-
-		setEditingBucketId(null);
-		setEditForm(DEFAULT_FORM);
-	};
 
 	if (isLoading) {
 		return (
@@ -165,40 +226,28 @@ function PortfolioPage() {
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
-					<form className="space-y-4" onSubmit={onCreateSubmit}>
-						<div className="grid gap-4 md:grid-cols-2">
-							<div className="space-y-2">
-								<Label htmlFor={createNameId}>نام سبد</Label>
-								<Input
-									id={createNameId}
-									required
-									value={createForm.name}
-									onChange={(event) =>
-										setCreateForm((prev) => ({
-											...prev,
-											name: event.target.value,
-										}))
-									}
-								/>
-							</div>
-							<div className="space-y-2 md:col-span-2">
-								<Label htmlFor={createNotesId}>یادداشت</Label>
-								<Textarea
-									id={createNotesId}
-									placeholder="توضیح کوتاه درباره این سبد"
-									value={createForm.notes}
-									onChange={(event) =>
-										setCreateForm((prev) => ({
-											...prev,
-											notes: event.target.value,
-										}))
-									}
-								/>
-							</div>
-						</div>
-						<Button disabled={createBucketMutation.isPending} type="submit">
-							{createBucketMutation.isPending ? "در حال ایجاد..." : "ایجاد سبد"}
-						</Button>
+					<form
+						className="space-y-4"
+						onSubmit={(event) => {
+							event.preventDefault();
+							event.stopPropagation();
+							void createForm.handleSubmit();
+						}}
+					>
+						<BucketFields
+							form={createForm}
+							nameLabel="نام سبد"
+							notesLabel="یادداشت"
+							notesPlaceholder="توضیح کوتاه درباره این سبد"
+						/>
+						{createError ? (
+							<FieldError errors={[{ message: createError }]} />
+						) : null}
+						<createForm.AppForm>
+							<createForm.SubmitButton pendingContent="در حال ایجاد...">
+								ایجاد سبد
+							</createForm.SubmitButton>
+						</createForm.AppForm>
 					</form>
 				</CardContent>
 			</Card>
@@ -230,10 +279,9 @@ function PortfolioPage() {
 											variant="outline"
 											onClick={() => {
 												setEditingBucketId(bucket._id);
-												setEditForm({
-													name: bucket.name,
-													notes: bucket.notes ?? "",
-												});
+												setEditError(null);
+												editForm.setFieldValue("name", bucket.name);
+												editForm.setFieldValue("notes", bucket.notes ?? "");
 											}}
 										>
 											ویرایش
@@ -247,7 +295,8 @@ function PortfolioPage() {
 												});
 												if (editingBucketId === bucket._id) {
 													setEditingBucketId(null);
-													setEditForm(DEFAULT_FORM);
+													setEditError(null);
+													editForm.reset();
 												}
 											}}
 										>
@@ -275,53 +324,41 @@ function PortfolioPage() {
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<form className="space-y-4" onSubmit={onEditSubmit}>
-							<div className="grid gap-4 md:grid-cols-2">
-								<div className="space-y-2">
-									<Label htmlFor={editNameId}>نام سبد</Label>
-									<Input
-										id={editNameId}
-										required
-										value={editForm.name}
-										onChange={(event) =>
-											setEditForm((prev) => ({
-												...prev,
-												name: event.target.value,
-											}))
-										}
-									/>
+						<form
+							className="space-y-4"
+							onSubmit={(event) => {
+								event.preventDefault();
+								event.stopPropagation();
+								void editForm.handleSubmit();
+							}}
+						>
+							<BucketFields
+								form={editForm}
+								nameLabel="نام سبد"
+								notesLabel="یادداشت"
+								notesPlaceholder="توضیح کوتاه درباره این سبد"
+							/>
+							{editError ? (
+								<FieldError errors={[{ message: editError }]} />
+							) : null}
+							<editForm.AppForm>
+								<div className="flex flex-wrap gap-2">
+									<editForm.SubmitButton pendingContent="در حال ذخیره...">
+										ذخیره تغییرات
+									</editForm.SubmitButton>
+									<Button
+										variant="outline"
+										type="button"
+										onClick={() => {
+											setEditingBucketId(null);
+											setEditError(null);
+											editForm.reset();
+										}}
+									>
+										انصراف
+									</Button>
 								</div>
-								<div className="space-y-2 md:col-span-2">
-									<Label htmlFor={editNotesId}>یادداشت</Label>
-									<Textarea
-										id={editNotesId}
-										value={editForm.notes}
-										onChange={(event) =>
-											setEditForm((prev) => ({
-												...prev,
-												notes: event.target.value,
-											}))
-										}
-									/>
-								</div>
-							</div>
-							<div className="flex flex-wrap gap-2">
-								<Button disabled={updateBucketMutation.isPending} type="submit">
-									{updateBucketMutation.isPending
-										? "در حال ذخیره..."
-										: "ذخیره تغییرات"}
-								</Button>
-								<Button
-									variant="outline"
-									type="button"
-									onClick={() => {
-										setEditingBucketId(null);
-										setEditForm(DEFAULT_FORM);
-									}}
-								>
-									انصراف
-								</Button>
-							</div>
+							</editForm.AppForm>
 						</form>
 					</CardContent>
 				</Card>

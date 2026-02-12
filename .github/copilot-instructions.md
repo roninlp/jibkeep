@@ -2,7 +2,7 @@
 
 ## Project overview
 
-- TanStack Start app with file-based routing under [src/routes](../src/routes). Example route files include [src/routes/index.tsx](../src/routes/index.tsx) and the demo routes in [src/routes/demo](../src/routes/demo).
+- TanStack Start app with file-based routing under [src/routes](../src/routes).
 - Global app shell and document head live in [src/routes/\_\_root.tsx](../src/routes/__root.tsx).
 - React Query is wired through Convex via `ConvexQueryClient` in [src/router.tsx](../src/router.tsx).
 - The route tree is generated in [src/routeTree.gen.ts](../src/routeTree.gen.ts); do not edit by hand.
@@ -15,13 +15,11 @@
 
 ## UI structure and styling
 
-- The persistent header + side navigation are in [src/components/Header.tsx](../src/components/Header.tsx) and mounted by the root shell.
 - Use the latest version of Shadcn to install new components, like this command to add a button component:
   ```bash
   bunx --bun shadcn@latest add button
   ```
 - Tailwind v4 is loaded via [src/styles.css](../src/styles.css); most styling is className-driven in components.
-- Demo routes live in [src/routes/demo](../src/routes/demo) (for example [src/routes/demo/start.server-funcs.tsx](../src/routes/demo/start.server-funcs.tsx) and [src/routes/demo/start.ssr.index.tsx](../src/routes/demo/start.ssr.index.tsx)); they are optional and can be removed.
 
 ## Commands (Bun)
 
@@ -29,7 +27,57 @@
 - Convex dev: `bun --bun run convex:dev`
 - Build/preview: `bun --bun run build`, `bun --bun run preview`
 - Tests: `bun --bun run test`
+- Single test: `bun --bun run test -- src/path/to/test.ts`
+- Test watch mode: `bun --bun run test -- --watch`
 - Lint/format/check: `bun --bun run lint`, `bun --bun run format`, `bun --bun run check`
+- Apply fixes: `bun --bun run check -- --write`
+
+## Code style guidelines
+
+### Formatting
+- Use **tabs** for indentation (not spaces)
+- Use **double quotes** for strings
+- Use Biome for linting and formatting (configured in `biome.json`)
+
+### Imports and exports
+- Use path alias `@/` for imports from `src/` (e.g., `import { cn } from "@/lib/utils"`)
+- Use type imports when importing types: `import type { MyType } from "./module"`
+- Organize imports are auto-handled by Biome (`"organizeImports": "on"`)
+- Remove unused imports (Biome will warn and fix)
+
+### TypeScript
+- **Strict mode enabled**: All strict compiler options are on
+- No unused locals or parameters allowed
+- Must handle all switch cases (no fallthrough)
+- Type-checked side effect imports required
+- Use explicit return types on exported functions
+
+### Naming conventions
+- **Components**: PascalCase (e.g., `Button`, `UserCard`)
+- **Functions/variables**: camelCase (e.g., `getUserData`, `handleClick`)
+- **Constants**: UPPER_SNAKE_CASE or camelCase for local constants
+- **Types/Interfaces**: PascalCase with descriptive names (e.g., `UserProps`, `ButtonVariant`)
+- **Convex functions**: camelCase for function names (e.g., `createUser`, `listMessages`)
+- **Convex tables**: camelCase (e.g., `buckets`, `assets`, `transactions`)
+
+### Error handling
+- Use `throw new Error("descriptive message")` for synchronous errors
+- In Convex functions, validate inputs using `v` validators before processing
+- Use optional chaining and nullish coalescing for safe property access: `user?.name ?? "Anonymous"`
+- Type guards and assertions are preferred over type casting
+
+### React patterns
+- Use functional components with hooks
+- Props destructuring in function parameters
+- React 19 with Compiler enabled (via babel-plugin-react-compiler)
+- Use `"use client"` directive for client components
+
+### Convex patterns
+- Always include `args` and `returns` validators for all functions
+- Use `v.null()` for functions that don't return a value
+- Use `internalQuery/internalMutation/internalAction` for private functions
+- Use `query/mutation/action` for public API functions
+- File-based routing: `convex/users.ts` → `api.users.functionName`
 
 ## Feature tracking docs workflow
 

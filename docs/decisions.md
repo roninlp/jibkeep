@@ -41,6 +41,21 @@ This file tracks cross-feature decisions and changes over time.
   - Queries and mutations must always scope by this owner identifier.
   - Unauthorized and cross-user access returns not found/unauthorized behavior.
 
+## 2026-02-13
+
+- **Form architecture policy**:
+  - Adopt TanStack Form as the standard client-side form state layer for new forms.
+  - Use app-level wrappers from `createFormHook` for consistency (`useAppForm`, pre-bound field/form components).
+  - Prefer schema-based validation (Zod) with reusable validator configuration helpers.
+  - Standardize field composition on existing shadcn primitives (`Field`, `Input`, `Textarea`, `Select`, `Checkbox`, `Combobox`).
+- **Delivery phasing**:
+  - Implement pattern foundation first (shared hooks, reusable components, showcase reference).
+  - Migrate production routes in follow-up steps to avoid coupling architecture setup with behavior changes.
+- **Migration implementation choice**:
+  - Migrate `signin`, `signup`, and portfolio bucket create/edit forms to shared `useAppForm`.
+  - Introduce small reusable abstractions to reduce duplication: shared auth shell/layout and shared bucket field group via `withForm`.
+  - Keep submission side effects in route-level handlers/mutations while delegating field UI/state to shared form components.
+
 ## Open decisions
 
 - Cost basis method for P/L (`weighted average` vs alternatives)

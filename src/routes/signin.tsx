@@ -1,22 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import {
-	createFileRoute,
-	Link,
-	redirect,
-	useNavigate,
-} from "@tanstack/react-router";
-import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
+import { useAppForm } from "@/lib/forms/app-form";
+import { SIGN_IN_DEFAULTS, signInSchema } from "@/lib/forms/auth-forms";
+import { createSchemaValidators } from "@/lib/forms/form-options";
 
 export const Route = createFileRoute("/signin")({
 	beforeLoad: ({ context }) => {
@@ -29,85 +19,85 @@ export const Route = createFileRoute("/signin")({
 
 function SignInPage() {
 	const navigate = useNavigate();
-	const emailId = useId();
-	const passwordId = useId();
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
 	const signInMutation = useMutation({
-		mutationFn: async () => {
+		mutationFn: async (values: { email: string; password: string }) => {
 			const { error } = await authClient.signIn.email({
-				email,
-				password,
+				email: values.email,
+				password: values.password,
 				callbackURL: "/portfolio",
 			});
 			if (error) {
 				throw new Error(error.message);
 			}
 		},
-		onSuccess: async () => {
-			await navigate({ to: "/portfolio" });
-		},
-		onError: (error) => {
-			setErrorMessage(error.message);
+	});
+
+	const form = useAppForm({
+		defaultValues: SIGN_IN_DEFAULTS,
+		validators: createSchemaValidators(signInSchema, "submitOnly"),
+		onSubmit: async ({ value }) => {
+			setErrorMessage(null);
+			try {
+				await signInMutation.mutateAsync(value);
+				await navigate({ to: "/portfolio" });
+			} catch (error) {
+				if (error instanceof Error) {
+					setErrorMessage(error.message);
+					return;
+				}
+
+				setErrorMessage("خطا در ورود. لطفاً دوباره تلاش کنید.");
+			}
 		},
 	});
 
 	return (
-		<main className="mx-auto flex min-h-[70vh] w-full max-w-md items-center px-4">
-			<Card className="w-full">
-				<CardHeader>
-					<CardTitle>ورود</CardTitle>
-					<CardDescription>
-						با ایمیل و رمز عبور وارد حساب خود شوید.
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<form
-						className="space-y-4"
-						onSubmit={async (event) => {
-							event.preventDefault();
-							setErrorMessage(null);
-							await signInMutation.mutateAsync();
-						}}
-					>
-						<div className="space-y-2">
-							<Label htmlFor={emailId}>ایمیل</Label>
-							<Input
-								id={emailId}
+		<AuthShell
+			title="ورود"
+			description="با ایمیل و رمز عبور وارد حساب خود شوید."
+			footerText="حساب ندارید؟"
+			footerLinkText="ثبت نام"
+			footerLinkTo="/signup"
+		>
+			<form
+				className="space-y-4"
+				onSubmit={(event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					void form.handleSubmit();
+				}}
+			>
+				<FieldGroup>
+					<form.AppField name="email">
+						{(field) => (
+							<field.TextInputField
+								label="ایمیل"
 								type="email"
-								required
-								value={email}
-								onChange={(event) => setEmail(event.target.value)}
+								autoComplete="email"
 							/>
-						</div>
-						<div className="space-y-2">
-							<Label htmlFor={passwordId}>رمز عبور</Label>
-							<Input
-								id={passwordId}
+						)}
+					</form.AppField>
+					<form.AppField name="password">
+						{(field) => (
+							<field.TextInputField
+								label="رمز عبور"
 								type="password"
-								required
-								value={password}
-								onChange={(event) => setPassword(event.target.value)}
+								autoComplete="current-password"
 							/>
-						</div>
-						{errorMessage ? (
-							<p className="text-sm text-destructive">{errorMessage}</p>
-						) : null}
-						<Button
-							className="w-full"
-							disabled={signInMutation.isPending}
-							type="submit"
-						>
-							{signInMutation.isPending ? "در حال ورود..." : "ورود"}
-						</Button>
-					</form>
-					<p className="mt-4 text-sm text-muted-foreground">
-						حساب ندارید؟ <Link to="/signup">ثبت نام</Link>
-					</p>
-				</CardContent>
-			</Card>
-		</main>
+						)}
+					</form.AppField>
+				</FieldGroup>
+				{errorMessage ? (
+					<FieldError errors={[{ message: errorMessage }]} />
+				) : null}
+				<form.AppForm>
+					<form.SubmitButton className="w-full" pendingContent="در حال ورود...">
+						ورود
+					</form.SubmitButton>
+				</form.AppForm>
+			</form>
+		</AuthShell>
 	);
 }
