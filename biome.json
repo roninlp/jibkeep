@@ -9,7 +9,10 @@
 		"ignoreUnknown": false,
 		"includes": [
 			"**/src/**/*",
+			"**/convex/**/*",
 			"**/.vscode/**/*",
+			"*.json",
+			"*.jsonc",
 			"**/index.html",
 			"**/vite.config.ts",
 			"!**/src/routeTree.gen.ts",

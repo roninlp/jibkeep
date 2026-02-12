@@ -30,15 +30,13 @@ bun --bun run test
 This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
 
 
-## Linting & Formatting
 
-This project uses [Biome](https://biomejs.dev/) for linting and formatting. The following scripts are available:
+## Shadcn
 
+Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
 
 ```bash
-bun --bun run lint
-bun --bun run format
-bun --bun run check
+pnpm dlx shadcn@latest add button
 ```
 
 
