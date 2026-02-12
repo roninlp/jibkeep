@@ -3,7 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { assetCategory, transactionType } from "./schema";
 
 const bucketValidator = v.object({
-	_id: v.id("Buckets"),
+	_id: v.id("buckets"),
 	_creationTime: v.number(),
 	name: v.string(),
 	notes: v.optional(v.string()),
@@ -23,7 +23,7 @@ const assetValidator = v.object({
 const transactionValidator = v.object({
 	_id: v.id("transactions"),
 	_creationTime: v.number(),
-	bucketId: v.id("Buckets"),
+	bucketId: v.id("buckets"),
 	assetId: v.id("assets"),
 	type: transactionType,
 	quantity: v.number(),
@@ -42,11 +42,30 @@ const priceHistoryValidator = v.object({
 	source: v.optional(v.string()),
 });
 
+const stripUndefined = <T extends Record<string, unknown>>(obj: T) =>
+	Object.fromEntries(
+		Object.entries(obj).filter(([, value]) => value !== undefined),
+	) as Partial<T>;
+
+const assertPositive = (field: string, value: number) => {
+	if (!(value > 0)) throw new Error(`${field} must be greater than 0`);
+};
+
+const assertNonNegative = (field: string, value: number) => {
+	if (value < 0) throw new Error(`${field} must be non-negative`);
+};
+
+const assertTimestamp = (field: string, value: number) => {
+	if (!Number.isFinite(value) || value <= 0) {
+		throw new Error(`${field} must be a valid positive timestamp`);
+	}
+};
+
 export const listBuckets = query({
 	args: {},
 	returns: v.array(bucketValidator),
 	handler: async (ctx) => {
-		return await ctx.db.query("Buckets").order("asc").collect();
+		return await ctx.db.query("buckets").order("asc").collect();
 	},
 });
 
@@ -56,19 +75,19 @@ export const createBucket = mutation({
 		notes: v.optional(v.string()),
 		currency: v.optional(v.string()),
 	},
-	returns: v.id("Buckets"),
+	returns: v.id("buckets"),
 	handler: async (ctx, args) => {
-		return await ctx.db.insert("Buckets", {
-			name: args.name,
-			notes: args.notes,
-			currency: args.currency,
+		if (!args.name.trim()) throw new Error("name cannot be empty");
+		return await ctx.db.insert("buckets", {
+			...args,
+			name: args.name.trim(),
 		});
 	},
 });
 
 export const updateBucket = mutation({
 	args: {
-		bucketId: v.id("Buckets"),
+		bucketId: v.id("buckets"),
 		name: v.optional(v.string()),
 		notes: v.optional(v.string()),
 		currency: v.optional(v.string()),
@@ -76,22 +95,45 @@ export const updateBucket = mutation({
 	returns: v.null(),
 	handler: async (ctx, args) => {
 		const { bucketId, ...updates } = args;
-		const cleanUpdates = Object.fromEntries(
-			Object.entries(updates).filter(([_, value]) => value !== undefined),
-		);
+
+		const existing = await ctx.db.get(bucketId);
+		if (!existing) throw new Error("Bucket not found");
+
+		const cleanUpdates = stripUndefined({
+			...updates,
+			name: updates.name?.trim(),
+		});
+
+		if ("name" in cleanUpdates && !cleanUpdates.name) {
+			throw new Error("name cannot be empty");
+		}
 
 		if (Object.keys(cleanUpdates).length > 0) {
-			await ctx.db.patch("Buckets", bucketId, cleanUpdates);
+			await ctx.db.patch(bucketId, cleanUpdates);
 		}
 		return null;
 	},
 });
 
 export const removeBucket = mutation({
-	args: { bucketId: v.id("Buckets") },
+	args: { bucketId: v.id("buckets") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		await ctx.db.delete("Buckets", args.bucketId);
+		const existing = await ctx.db.get(args.bucketId);
+		if (!existing) throw new Error("Bucket not found");
+
+		const relatedTx = await ctx.db
+			.query("transactions")
+			.withIndex("by_bucket", (q) => q.eq("bucketId", args.bucketId))
+			.first();
+
+		if (relatedTx) {
+			throw new Error(
+				"Cannot delete bucket with existing transactions. Remove transactions first.",
+			);
+		}
+
+		await ctx.db.delete(args.bucketId);
 		return null;
 	},
 });
@@ -124,12 +166,13 @@ export const createAsset = mutation({
 	},
 	returns: v.id("assets"),
 	handler: async (ctx, args) => {
+		if (!args.name.trim()) throw new Error("name cannot be empty");
 		return await ctx.db.insert("assets", {
-			name: args.name,
-			symbol: args.symbol,
-			category: args.category,
-			currency: args.currency,
-			unit: args.unit,
+			...args,
+			name: args.name.trim(),
+			symbol: args.symbol?.trim(),
+			currency: args.currency?.trim(),
+			unit: args.unit?.trim(),
 		});
 	},
 });
@@ -146,12 +189,24 @@ export const updateAsset = mutation({
 	returns: v.null(),
 	handler: async (ctx, args) => {
 		const { assetId, ...updates } = args;
-		const cleanUpdates = Object.fromEntries(
-			Object.entries(updates).filter(([_, value]) => value !== undefined),
-		);
+
+		const existing = await ctx.db.get(assetId);
+		if (!existing) throw new Error("Asset not found");
+
+		const cleanUpdates = stripUndefined({
+			...updates,
+			name: updates.name?.trim(),
+			symbol: updates.symbol?.trim(),
+			currency: updates.currency?.trim(),
+			unit: updates.unit?.trim(),
+		});
+
+		if ("name" in cleanUpdates && !cleanUpdates.name) {
+			throw new Error("name cannot be empty");
+		}
 
 		if (Object.keys(cleanUpdates).length > 0) {
-			await ctx.db.patch("assets", assetId, cleanUpdates);
+			await ctx.db.patch(assetId, cleanUpdates);
 		}
 		return null;
 	},
@@ -161,13 +216,40 @@ export const removeAsset = mutation({
 	args: { assetId: v.id("assets") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		await ctx.db.delete("assets", args.assetId);
+		const existing = await ctx.db.get(args.assetId);
+		if (!existing) throw new Error("Asset not found");
+
+		const relatedTx = await ctx.db
+			.query("transactions")
+			.withIndex("by_asset", (q) => q.eq("assetId", args.assetId))
+			.first();
+
+		if (relatedTx) {
+			throw new Error(
+				"Cannot delete asset with existing transactions. Remove transactions first.",
+			);
+		}
+
+		const latestPrice = await ctx.db
+			.query("priceHistory")
+			.withIndex("by_asset_and_recordedAt", (q) =>
+				q.eq("assetId", args.assetId),
+			)
+			.first();
+
+		if (latestPrice) {
+			throw new Error(
+				"Cannot delete asset with existing price history. Remove prices first.",
+			);
+		}
+
+		await ctx.db.delete(args.assetId);
 		return null;
 	},
 });
 
 export const listTransactionsByBucket = query({
-	args: { bucketId: v.id("Buckets") },
+	args: { bucketId: v.id("buckets") },
 	returns: v.array(transactionValidator),
 	handler: async (ctx, args) => {
 		return await ctx.db
@@ -192,7 +274,7 @@ export const listTransactionsByAsset = query({
 
 export const addTransaction = mutation({
 	args: {
-		bucketId: v.id("Buckets"),
+		bucketId: v.id("buckets"),
 		assetId: v.id("assets"),
 		type: transactionType,
 		quantity: v.number(),
@@ -203,15 +285,22 @@ export const addTransaction = mutation({
 	},
 	returns: v.id("transactions"),
 	handler: async (ctx, args) => {
+		assertPositive("quantity", args.quantity);
+		assertNonNegative("price", args.price);
+		assertTimestamp("occurredAt", args.occurredAt);
+		if (args.fees !== undefined) assertNonNegative("fees", args.fees);
+
+		const [bucket, asset] = await Promise.all([
+			ctx.db.get(args.bucketId),
+			ctx.db.get(args.assetId),
+		]);
+
+		if (!bucket) throw new Error("Bucket not found");
+		if (!asset) throw new Error("Asset not found");
+
 		return await ctx.db.insert("transactions", {
-			bucketId: args.bucketId,
-			assetId: args.assetId,
-			type: args.type,
-			quantity: args.quantity,
-			price: args.price,
-			fees: args.fees,
-			occurredAt: args.occurredAt,
-			notes: args.notes,
+			...args,
+			notes: args.notes?.trim(),
 		});
 	},
 });
@@ -220,7 +309,9 @@ export const removeTransaction = mutation({
 	args: { transactionId: v.id("transactions") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		await ctx.db.delete("transactions", args.transactionId);
+		const existing = await ctx.db.get(args.transactionId);
+		if (!existing) throw new Error("Transaction not found");
+		await ctx.db.delete(args.transactionId);
 		return null;
 	},
 });
@@ -232,7 +323,11 @@ export const listPricesByAsset = query({
 	},
 	returns: v.array(priceHistoryValidator),
 	handler: async (ctx, args) => {
-		const query = ctx.db
+		if (args.limit !== undefined) {
+			assertPositive("limit", args.limit);
+		}
+
+		const priceQuery = ctx.db
 			.query("priceHistory")
 			.withIndex("by_asset_and_recordedAt", (q) =>
 				q.eq("assetId", args.assetId),
@@ -240,10 +335,10 @@ export const listPricesByAsset = query({
 			.order("desc");
 
 		if (args.limit !== undefined) {
-			return await query.take(args.limit);
+			return await priceQuery.take(args.limit);
 		}
 
-		return await query.collect();
+		return await priceQuery.collect();
 	},
 });
 
@@ -270,11 +365,15 @@ export const recordPrice = mutation({
 	},
 	returns: v.id("priceHistory"),
 	handler: async (ctx, args) => {
+		assertNonNegative("price", args.price);
+		assertTimestamp("recordedAt", args.recordedAt);
+
+		const asset = await ctx.db.get(args.assetId);
+		if (!asset) throw new Error("Asset not found");
+
 		return await ctx.db.insert("priceHistory", {
-			assetId: args.assetId,
-			price: args.price,
-			recordedAt: args.recordedAt,
-			source: args.source,
+			...args,
+			source: args.source?.trim(),
 		});
 	},
 });
@@ -283,7 +382,9 @@ export const removePrice = mutation({
 	args: { priceId: v.id("priceHistory") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		await ctx.db.delete("priceHistory", args.priceId);
+		const existing = await ctx.db.get(args.priceId);
+		if (!existing) throw new Error("Price record not found");
+		await ctx.db.delete(args.priceId);
 		return null;
 	},
 });
