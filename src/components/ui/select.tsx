@@ -1,14 +1,9 @@
 "use client";
 
-import * as React from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
-
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
-import {
-	RiArrowDownSLine,
-	RiCheckLine,
-	RiArrowUpSLine,
-} from "@remixicon/react";
 
 const Select = SelectPrimitive.Root;
 
@@ -53,7 +48,7 @@ function SelectTrigger({
 			{children}
 			<SelectPrimitive.Icon
 				render={
-					<RiArrowDownSLine className="text-muted-foreground size-4 pointer-events-none" />
+					<ChevronDownIcon className="text-muted-foreground size-4 pointer-events-none" />
 				}
 			/>
 		</SelectPrimitive.Trigger>
@@ -137,7 +132,7 @@ function SelectItem({
 					<span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center" />
 				}
 			>
-				<RiCheckLine className="pointer-events-none" />
+				<CheckIcon className="pointer-events-none" />
 			</SelectPrimitive.ItemIndicator>
 		</SelectPrimitive.Item>
 	);
@@ -169,7 +164,7 @@ function SelectScrollUpButton({
 			)}
 			{...props}
 		>
-			<RiArrowUpSLine />
+			<ChevronUpIcon />
 		</SelectPrimitive.ScrollUpArrow>
 	);
 }
@@ -187,7 +182,7 @@ function SelectScrollDownButton({
 			)}
 			{...props}
 		>
-			<RiArrowDownSLine />
+			<ChevronDownIcon />
 		</SelectPrimitive.ScrollDownArrow>
 	);
 }

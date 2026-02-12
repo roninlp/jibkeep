@@ -1,7 +1,6 @@
-import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
-
-import { cn } from "@/lib/utils";
+import { Check, ChevronDown, X } from "lucide-react";
+import * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
 	InputGroup,
@@ -9,7 +8,7 @@ import {
 	InputGroupButton,
 	InputGroupInput,
 } from "@/components/ui/input-group";
-import { RiArrowDownSLine, RiCloseLine, RiCheckLine } from "@remixicon/react";
+import { cn } from "@/lib/utils";
 
 const Combobox = ComboboxPrimitive.Root;
 
@@ -29,7 +28,7 @@ function ComboboxTrigger({
 			{...props}
 		>
 			{children}
-			<RiArrowDownSLine className="text-muted-foreground size-4 pointer-events-none" />
+			<ChevronDown className="text-muted-foreground size-4 pointer-events-none" />
 		</ComboboxPrimitive.Trigger>
 	);
 }
@@ -42,7 +41,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
 			className={cn(className)}
 			{...props}
 		>
-			<RiCloseLine className="pointer-events-none" />
+			<X className="pointer-events-none" />
 		</ComboboxPrimitive.Clear>
 	);
 }
@@ -152,7 +151,7 @@ function ComboboxItem({
 					<span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center" />
 				}
 			>
-				<RiCheckLine className="pointer-events-none" />
+				<Check className="pointer-events-none" />
 			</ComboboxPrimitive.ItemIndicator>
 		</ComboboxPrimitive.Item>
 	);
@@ -254,7 +253,7 @@ function ComboboxChip({
 					className="-ms-1 opacity-50 hover:opacity-100"
 					data-slot="combobox-chip-remove"
 				>
-					<RiCloseLine className="pointer-events-none" />
+					<X className="pointer-events-none" />
 				</ComboboxPrimitive.ChipRemove>
 			)}
 		</ComboboxPrimitive.Chip>

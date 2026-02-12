@@ -1,10 +1,6 @@
 "use client";
 
-import {
-	RiArrowDownSLine,
-	RiArrowLeftSLine,
-	RiArrowRightSLine,
-} from "@remixicon/react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 import {
 	type DayButton,
@@ -150,7 +146,7 @@ function Calendar({
 				Chevron: ({ className, orientation, ...props }) => {
 					if (orientation === "left") {
 						return (
-							<RiArrowLeftSLine
+							<ChevronLeft
 								className={cn("rtl:rotate-180 size-4", className)}
 								{...props}
 							/>
@@ -159,16 +155,14 @@ function Calendar({
 
 					if (orientation === "right") {
 						return (
-							<RiArrowRightSLine
+							<ChevronRight
 								className={cn("rtl:rotate-180 size-4", className)}
 								{...props}
 							/>
 						);
 					}
 
-					return (
-						<RiArrowDownSLine className={cn("size-4", className)} {...props} />
-					);
+					return <ChevronDown className={cn("size-4", className)} {...props} />;
 				},
 				DayButton: ({ ...props }) => (
 					<CalendarDayButton locale={locale} {...props} />
