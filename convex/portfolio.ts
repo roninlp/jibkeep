@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { assetCategory, transactionType } from "./schema";
+import { assetCategory, bucketType, transactionType } from "./schema";
 
 const bucketValidator = v.object({
 	_id: v.id("buckets"),
@@ -8,6 +8,8 @@ const bucketValidator = v.object({
 	name: v.string(),
 	notes: v.optional(v.string()),
 	currency: v.optional(v.string()),
+	bucketType: v.optional(bucketType),
+	isArchived: v.boolean(),
 });
 
 const assetValidator = v.object({
@@ -62,10 +64,32 @@ const assertTimestamp = (field: string, value: number) => {
 };
 
 export const listBuckets = query({
+	args: {
+		includeArchived: v.optional(v.boolean()),
+	},
+	returns: v.array(bucketValidator),
+	handler: async (ctx, args) => {
+		if (!args.includeArchived) {
+			return await ctx.db
+				.query("buckets")
+				.withIndex("by_isArchived", (q) => q.eq("isArchived", false))
+				.order("asc")
+				.collect();
+		}
+
+		return await ctx.db.query("buckets").order("asc").collect();
+	},
+});
+
+export const listActiveBuckets = query({
 	args: {},
 	returns: v.array(bucketValidator),
 	handler: async (ctx) => {
-		return await ctx.db.query("buckets").order("asc").collect();
+		return await ctx.db
+			.query("buckets")
+			.withIndex("by_isArchived", (q) => q.eq("isArchived", false))
+			.order("asc")
+			.collect();
 	},
 });
 
@@ -74,13 +98,17 @@ export const createBucket = mutation({
 		name: v.string(),
 		notes: v.optional(v.string()),
 		currency: v.optional(v.string()),
+		bucketType: v.optional(bucketType),
 	},
 	returns: v.id("buckets"),
 	handler: async (ctx, args) => {
 		if (!args.name.trim()) throw new Error("name cannot be empty");
 		return await ctx.db.insert("buckets", {
-			...args,
 			name: args.name.trim(),
+			notes: args.notes?.trim(),
+			currency: args.currency?.trim(),
+			bucketType: args.bucketType,
+			isArchived: false,
 		});
 	},
 });
@@ -91,6 +119,8 @@ export const updateBucket = mutation({
 		name: v.optional(v.string()),
 		notes: v.optional(v.string()),
 		currency: v.optional(v.string()),
+		bucketType: v.optional(bucketType),
+		isArchived: v.optional(v.boolean()),
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
@@ -102,6 +132,8 @@ export const updateBucket = mutation({
 		const cleanUpdates = stripUndefined({
 			...updates,
 			name: updates.name?.trim(),
+			notes: updates.notes?.trim(),
+			currency: updates.currency?.trim(),
 		});
 
 		if ("name" in cleanUpdates && !cleanUpdates.name) {
@@ -122,18 +154,23 @@ export const removeBucket = mutation({
 		const existing = await ctx.db.get(args.bucketId);
 		if (!existing) throw new Error("Bucket not found");
 
-		const relatedTx = await ctx.db
-			.query("transactions")
-			.withIndex("by_bucket", (q) => q.eq("bucketId", args.bucketId))
-			.first();
+		if (existing.isArchived) return null;
 
-		if (relatedTx) {
-			throw new Error(
-				"Cannot delete bucket with existing transactions. Remove transactions first.",
-			);
-		}
+		await ctx.db.patch(args.bucketId, { isArchived: true });
+		return null;
+	},
+});
 
-		await ctx.db.delete(args.bucketId);
+export const restoreBucket = mutation({
+	args: { bucketId: v.id("buckets") },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const existing = await ctx.db.get(args.bucketId);
+		if (!existing) throw new Error("Bucket not found");
+
+		if (!existing.isArchived) return null;
+
+		await ctx.db.patch(args.bucketId, { isArchived: false });
 		return null;
 	},
 });

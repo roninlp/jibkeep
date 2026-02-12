@@ -1,4 +1,6 @@
+import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
+
 import { v } from "convex/values";
 
 export const assetCategory = v.union(
@@ -12,10 +14,19 @@ export const assetCategory = v.union(
 
 export const transactionType = v.union(v.literal("buy"), v.literal("sell"));
 
+export const bucketType = v.union(
+	v.literal("exchange"),
+	v.literal("bank"),
+	v.literal("wallet"),
+	v.literal("vault"),
+);
+
 export const bucketFields = {
 	name: v.string(),
 	notes: v.optional(v.string()),
 	currency: v.optional(v.string()),
+	bucketType: v.optional(bucketType),
+	isArchived: v.boolean(),
 };
 
 export const assetFields = {
@@ -45,7 +56,8 @@ export const priceHistoryFields = {
 };
 
 export default defineSchema({
-	buckets: defineTable(bucketFields),
+	...authTables,
+	buckets: defineTable(bucketFields).index("by_isArchived", ["isArchived"]),
 	assets: defineTable(assetFields).index("by_category", ["category"]),
 	transactions: defineTable(transactionFields)
 		.index("by_bucket", ["bucketId"])

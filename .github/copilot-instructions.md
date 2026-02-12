@@ -30,3 +30,17 @@
 - Build/preview: `bun --bun run build`, `bun --bun run preview`
 - Tests: `bun --bun run test`
 - Lint/format/check: `bun --bun run lint`, `bun --bun run format`, `bun --bun run check`
+
+## Feature tracking docs workflow
+
+- Keep project progress docs under `docs/` up to date on every meaningful implementation step.
+- Use `docs/features/*.md` as the source of truth for feature status, TODOs, validation checks, and decision history.
+- Use `docs/decisions.md` for cross-feature decisions and major trade-offs.
+- When a decision changes, append a new entry; do not erase older decisions.
+- When completing work:
+  - mark completed checklist items in the related feature file,
+  - add newly discovered TODOs to that file,
+  - record decision deltas in both the feature file and `docs/decisions.md`.
+- Keep Persian product terminology consistent in docs:
+  - Buckets => `سبدها`
+  - Assets => `دارایی‌ها`
