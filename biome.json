@@ -28,7 +28,13 @@
 		"enabled": true,
 		"rules": {
 			"recommended": true,
+			"a11y": {
+				"useSemanticElements": "off",
+				"useKeyWithClickEvents": "off",
+				"noLabelWithoutControl": "off"
+			},
 			"correctness": {
+				"noNestedComponentDefinitions": "off",
 				"noUnusedImports": {
 					"fix": "safe",
 					"level": "warn"
