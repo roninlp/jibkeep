@@ -1,4 +1,3 @@
-import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 
 import { v } from "convex/values";
@@ -14,22 +13,15 @@ export const assetCategory = v.union(
 
 export const transactionType = v.union(v.literal("buy"), v.literal("sell"));
 
-export const bucketType = v.union(
-	v.literal("exchange"),
-	v.literal("bank"),
-	v.literal("wallet"),
-	v.literal("vault"),
-);
-
 export const bucketFields = {
+	userId: v.optional(v.string()),
 	name: v.string(),
 	notes: v.optional(v.string()),
-	currency: v.optional(v.string()),
-	bucketType: v.optional(bucketType),
 	isArchived: v.boolean(),
 };
 
 export const assetFields = {
+	userId: v.optional(v.string()),
 	name: v.string(),
 	symbol: v.optional(v.string()),
 	category: assetCategory,
@@ -38,6 +30,7 @@ export const assetFields = {
 };
 
 export const transactionFields = {
+	userId: v.optional(v.string()),
 	bucketId: v.id("buckets"),
 	assetId: v.id("assets"),
 	type: transactionType,
@@ -49,6 +42,7 @@ export const transactionFields = {
 };
 
 export const priceHistoryFields = {
+	userId: v.optional(v.string()),
 	assetId: v.id("assets"),
 	price: v.number(),
 	recordedAt: v.number(),
@@ -56,17 +50,32 @@ export const priceHistoryFields = {
 };
 
 export default defineSchema({
-	...authTables,
-	buckets: defineTable(bucketFields).index("by_isArchived", ["isArchived"]),
-	assets: defineTable(assetFields).index("by_category", ["category"]),
+	buckets: defineTable(bucketFields)
+		.index("by_userId", ["userId"])
+		.index("by_userId_and_isArchived", ["userId", "isArchived"]),
+	assets: defineTable(assetFields)
+		.index("by_userId", ["userId"])
+		.index("by_userId_and_category", ["userId", "category"]),
 	transactions: defineTable(transactionFields)
-		.index("by_bucket", ["bucketId"])
-		.index("by_asset", ["assetId"])
-		.index("by_bucket_and_asset", ["bucketId", "assetId"])
-		.index("by_asset_and_occurredAt", ["assetId", "occurredAt"])
-		.index("by_bucket_and_occurredAt", ["bucketId", "occurredAt"]),
+		.index("by_userId_and_bucketId", ["userId", "bucketId"])
+		.index("by_userId_and_assetId", ["userId", "assetId"])
+		.index("by_userId_and_bucketId_and_assetId", [
+			"userId",
+			"bucketId",
+			"assetId",
+		])
+		.index("by_userId_and_assetId_and_occurredAt", [
+			"userId",
+			"assetId",
+			"occurredAt",
+		])
+		.index("by_userId_and_bucketId_and_occurredAt", [
+			"userId",
+			"bucketId",
+			"occurredAt",
+		]),
 	priceHistory: defineTable(priceHistoryFields).index(
-		"by_asset_and_recordedAt",
-		["assetId", "recordedAt"],
+		"by_userId_and_assetId_and_recordedAt",
+		["userId", "assetId", "recordedAt"],
 	),
 });

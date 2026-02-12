@@ -13,14 +13,14 @@ Provide the base Convex data model for organizing investments into user-facing P
 ## Current status
 
 - [x] Bucket table created as `Buckets`
-- [x] Bucket fields added: `name`, `notes`, `currency`
+- [x] Bucket fields added: `name`, `notes`
 - [x] Relationship direction decided: bucket is "where" holdings are kept
-- [x] Optional metadata fields defined (`bucketType`, `isArchived`)
+- [x] Lifecycle metadata field defined (`isArchived`)
 - [x] Soft delete strategy decided: archive-first (no hard delete API)
 
 ## Implementation TODOs
 
-- [x] Add `bucketType` enum (exchange, bank, wallet, vault)
+- [x] Remove `bucketType` and bucket-level `currency` from schema
 - [x] Add `isArchived` for safer long-term data retention
 - [x] Add query for listing only active buckets (`listActiveBuckets`)
 - [x] Implement archive/restore mutations instead of hard delete
@@ -44,7 +44,7 @@ Provide the base Convex data model for organizing investments into user-facing P
 - **2026-02-12**: Use user-facing Persian name `سبدها` and backend table name `Buckets`.
 - **2026-02-12**: Define bucket as "where" value is stored (exchange, account, wallet), not what is owned.
 - **2026-02-12**: Use archive-first lifecycle for buckets; `removeBucket` archives and `restoreBucket` unarchives.
-- **2026-02-12**: Keep `bucketType` optional for gradual adoption while supporting exchange/bank/wallet/vault.
+- **2026-02-12**: Removed `bucketType` and bucket-level `currency`; bucket `name` is the only classifier and reporting currency is fixed to IRT.
 
 ## Decision Changes
 
@@ -56,3 +56,7 @@ Provide the base Convex data model for organizing investments into user-facing P
   - Old: delete policy open (hard delete vs archive)
   - New: archive-first with `isArchived`; no hard delete API
   - Reason: safer long-term retention and lower accidental data loss risk.
+- **2026-02-12**: Simplified bucket metadata model.
+  - Old: optional `bucketType` and optional bucket `currency`
+  - New: remove both fields; keep bucket naming free-form and use app-wide IRT
+  - Reason: user preference and lower complexity in data entry.

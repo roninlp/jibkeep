@@ -1,20 +1,20 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { assetCategory, bucketType, transactionType } from "./schema";
+import { authMutation, authQuery } from "./auth";
+import { assetCategory, transactionType } from "./schema";
 
 const bucketValidator = v.object({
 	_id: v.id("buckets"),
 	_creationTime: v.number(),
+	userId: v.optional(v.string()),
 	name: v.string(),
 	notes: v.optional(v.string()),
-	currency: v.optional(v.string()),
-	bucketType: v.optional(bucketType),
 	isArchived: v.boolean(),
 });
 
 const assetValidator = v.object({
 	_id: v.id("assets"),
 	_creationTime: v.number(),
+	userId: v.optional(v.string()),
 	name: v.string(),
 	symbol: v.optional(v.string()),
 	category: assetCategory,
@@ -25,6 +25,7 @@ const assetValidator = v.object({
 const transactionValidator = v.object({
 	_id: v.id("transactions"),
 	_creationTime: v.number(),
+	userId: v.optional(v.string()),
 	bucketId: v.id("buckets"),
 	assetId: v.id("assets"),
 	type: transactionType,
@@ -38,6 +39,7 @@ const transactionValidator = v.object({
 const priceHistoryValidator = v.object({
 	_id: v.id("priceHistory"),
 	_creationTime: v.number(),
+	userId: v.optional(v.string()),
 	assetId: v.id("assets"),
 	price: v.number(),
 	recordedAt: v.number(),
@@ -63,77 +65,84 @@ const assertTimestamp = (field: string, value: number) => {
 	}
 };
 
-export const listBuckets = query({
+export const listBuckets = authQuery({
 	args: {
 		includeArchived: v.optional(v.boolean()),
 	},
 	returns: v.array(bucketValidator),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		if (!args.includeArchived) {
 			return await ctx.db
 				.query("buckets")
-				.withIndex("by_isArchived", (q) => q.eq("isArchived", false))
+				.withIndex("by_userId_and_isArchived", (q) =>
+					q.eq("userId", userId).eq("isArchived", false),
+				)
 				.order("asc")
 				.collect();
 		}
 
-		return await ctx.db.query("buckets").order("asc").collect();
-	},
-});
-
-export const listActiveBuckets = query({
-	args: {},
-	returns: v.array(bucketValidator),
-	handler: async (ctx) => {
 		return await ctx.db
 			.query("buckets")
-			.withIndex("by_isArchived", (q) => q.eq("isArchived", false))
+			.withIndex("by_userId", (q) => q.eq("userId", userId))
 			.order("asc")
 			.collect();
 	},
 });
 
-export const createBucket = mutation({
+export const listActiveBuckets = authQuery({
+	args: {},
+	returns: v.array(bucketValidator),
+	handler: async (ctx) => {
+		const { userId } = ctx;
+		return await ctx.db
+			.query("buckets")
+			.withIndex("by_userId_and_isArchived", (q) =>
+				q.eq("userId", userId).eq("isArchived", false),
+			)
+			.order("asc")
+			.collect();
+	},
+});
+
+export const createBucket = authMutation({
 	args: {
 		name: v.string(),
 		notes: v.optional(v.string()),
-		currency: v.optional(v.string()),
-		bucketType: v.optional(bucketType),
 	},
 	returns: v.id("buckets"),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		if (!args.name.trim()) throw new Error("name cannot be empty");
 		return await ctx.db.insert("buckets", {
+			userId,
 			name: args.name.trim(),
 			notes: args.notes?.trim(),
-			currency: args.currency?.trim(),
-			bucketType: args.bucketType,
 			isArchived: false,
 		});
 	},
 });
 
-export const updateBucket = mutation({
+export const updateBucket = authMutation({
 	args: {
 		bucketId: v.id("buckets"),
 		name: v.optional(v.string()),
 		notes: v.optional(v.string()),
-		currency: v.optional(v.string()),
-		bucketType: v.optional(bucketType),
 		isArchived: v.optional(v.boolean()),
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		const { bucketId, ...updates } = args;
 
 		const existing = await ctx.db.get(bucketId);
-		if (!existing) throw new Error("Bucket not found");
+		if (!existing || existing.userId !== userId)
+			throw new Error("Bucket not found");
 
 		const cleanUpdates = stripUndefined({
 			...updates,
 			name: updates.name?.trim(),
 			notes: updates.notes?.trim(),
-			currency: updates.currency?.trim(),
 		});
 
 		if ("name" in cleanUpdates && !cleanUpdates.name) {
@@ -147,12 +156,14 @@ export const updateBucket = mutation({
 	},
 });
 
-export const removeBucket = mutation({
+export const removeBucket = authMutation({
 	args: { bucketId: v.id("buckets") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		const existing = await ctx.db.get(args.bucketId);
-		if (!existing) throw new Error("Bucket not found");
+		if (!existing || existing.userId !== userId)
+			throw new Error("Bucket not found");
 
 		if (existing.isArchived) return null;
 
@@ -161,12 +172,14 @@ export const removeBucket = mutation({
 	},
 });
 
-export const restoreBucket = mutation({
+export const restoreBucket = authMutation({
 	args: { bucketId: v.id("buckets") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		const existing = await ctx.db.get(args.bucketId);
-		if (!existing) throw new Error("Bucket not found");
+		if (!existing || existing.userId !== userId)
+			throw new Error("Bucket not found");
 
 		if (!existing.isArchived) return null;
 
@@ -175,25 +188,32 @@ export const restoreBucket = mutation({
 	},
 });
 
-export const listAssets = query({
+export const listAssets = authQuery({
 	args: {
 		category: v.optional(assetCategory),
 	},
 	returns: v.array(assetValidator),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		const category = args.category;
 		if (category) {
 			return await ctx.db
 				.query("assets")
-				.withIndex("by_category", (q) => q.eq("category", category))
+				.withIndex("by_userId_and_category", (q) =>
+					q.eq("userId", userId).eq("category", category),
+				)
 				.order("asc")
 				.collect();
 		}
-		return await ctx.db.query("assets").order("asc").collect();
+		return await ctx.db
+			.query("assets")
+			.withIndex("by_userId", (q) => q.eq("userId", userId))
+			.order("asc")
+			.collect();
 	},
 });
 
-export const createAsset = mutation({
+export const createAsset = authMutation({
 	args: {
 		name: v.string(),
 		symbol: v.optional(v.string()),
@@ -203,8 +223,10 @@ export const createAsset = mutation({
 	},
 	returns: v.id("assets"),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		if (!args.name.trim()) throw new Error("name cannot be empty");
 		return await ctx.db.insert("assets", {
+			userId,
 			...args,
 			name: args.name.trim(),
 			symbol: args.symbol?.trim(),
@@ -214,7 +236,7 @@ export const createAsset = mutation({
 	},
 });
 
-export const updateAsset = mutation({
+export const updateAsset = authMutation({
 	args: {
 		assetId: v.id("assets"),
 		name: v.optional(v.string()),
@@ -225,10 +247,12 @@ export const updateAsset = mutation({
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		const { assetId, ...updates } = args;
 
 		const existing = await ctx.db.get(assetId);
-		if (!existing) throw new Error("Asset not found");
+		if (!existing || existing.userId !== userId)
+			throw new Error("Asset not found");
 
 		const cleanUpdates = stripUndefined({
 			...updates,
@@ -249,16 +273,20 @@ export const updateAsset = mutation({
 	},
 });
 
-export const removeAsset = mutation({
+export const removeAsset = authMutation({
 	args: { assetId: v.id("assets") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		const existing = await ctx.db.get(args.assetId);
-		if (!existing) throw new Error("Asset not found");
+		if (!existing || existing.userId !== userId)
+			throw new Error("Asset not found");
 
 		const relatedTx = await ctx.db
 			.query("transactions")
-			.withIndex("by_asset", (q) => q.eq("assetId", args.assetId))
+			.withIndex("by_userId_and_assetId", (q) =>
+				q.eq("userId", userId).eq("assetId", args.assetId),
+			)
 			.first();
 
 		if (relatedTx) {
@@ -269,8 +297,8 @@ export const removeAsset = mutation({
 
 		const latestPrice = await ctx.db
 			.query("priceHistory")
-			.withIndex("by_asset_and_recordedAt", (q) =>
-				q.eq("assetId", args.assetId),
+			.withIndex("by_userId_and_assetId_and_recordedAt", (q) =>
+				q.eq("userId", userId).eq("assetId", args.assetId),
 			)
 			.first();
 
@@ -285,31 +313,37 @@ export const removeAsset = mutation({
 	},
 });
 
-export const listTransactionsByBucket = query({
+export const listTransactionsByBucket = authQuery({
 	args: { bucketId: v.id("buckets") },
 	returns: v.array(transactionValidator),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		return await ctx.db
 			.query("transactions")
-			.withIndex("by_bucket", (q) => q.eq("bucketId", args.bucketId))
+			.withIndex("by_userId_and_bucketId", (q) =>
+				q.eq("userId", userId).eq("bucketId", args.bucketId),
+			)
 			.order("desc")
 			.collect();
 	},
 });
 
-export const listTransactionsByAsset = query({
+export const listTransactionsByAsset = authQuery({
 	args: { assetId: v.id("assets") },
 	returns: v.array(transactionValidator),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		return await ctx.db
 			.query("transactions")
-			.withIndex("by_asset", (q) => q.eq("assetId", args.assetId))
+			.withIndex("by_userId_and_assetId", (q) =>
+				q.eq("userId", userId).eq("assetId", args.assetId),
+			)
 			.order("desc")
 			.collect();
 	},
 });
 
-export const addTransaction = mutation({
+export const addTransaction = authMutation({
 	args: {
 		bucketId: v.id("buckets"),
 		assetId: v.id("assets"),
@@ -322,6 +356,7 @@ export const addTransaction = mutation({
 	},
 	returns: v.id("transactions"),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		assertPositive("quantity", args.quantity);
 		assertNonNegative("price", args.price);
 		assertTimestamp("occurredAt", args.occurredAt);
@@ -332,42 +367,48 @@ export const addTransaction = mutation({
 			ctx.db.get(args.assetId),
 		]);
 
-		if (!bucket) throw new Error("Bucket not found");
-		if (!asset) throw new Error("Asset not found");
+		if (!bucket || bucket.userId !== userId)
+			throw new Error("Bucket not found");
+		if (!asset || asset.userId !== userId) throw new Error("Asset not found");
 
 		return await ctx.db.insert("transactions", {
+			userId,
 			...args,
 			notes: args.notes?.trim(),
 		});
 	},
 });
 
-export const removeTransaction = mutation({
+export const removeTransaction = authMutation({
 	args: { transactionId: v.id("transactions") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		const existing = await ctx.db.get(args.transactionId);
-		if (!existing) throw new Error("Transaction not found");
+		if (!existing || existing.userId !== userId) {
+			throw new Error("Transaction not found");
+		}
 		await ctx.db.delete(args.transactionId);
 		return null;
 	},
 });
 
-export const listPricesByAsset = query({
+export const listPricesByAsset = authQuery({
 	args: {
 		assetId: v.id("assets"),
 		limit: v.optional(v.number()),
 	},
 	returns: v.array(priceHistoryValidator),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		if (args.limit !== undefined) {
 			assertPositive("limit", args.limit);
 		}
 
 		const priceQuery = ctx.db
 			.query("priceHistory")
-			.withIndex("by_asset_and_recordedAt", (q) =>
-				q.eq("assetId", args.assetId),
+			.withIndex("by_userId_and_assetId_and_recordedAt", (q) =>
+				q.eq("userId", userId).eq("assetId", args.assetId),
 			)
 			.order("desc");
 
@@ -379,21 +420,22 @@ export const listPricesByAsset = query({
 	},
 });
 
-export const getLatestPrice = query({
+export const getLatestPrice = authQuery({
 	args: { assetId: v.id("assets") },
 	returns: v.union(priceHistoryValidator, v.null()),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		return await ctx.db
 			.query("priceHistory")
-			.withIndex("by_asset_and_recordedAt", (q) =>
-				q.eq("assetId", args.assetId),
+			.withIndex("by_userId_and_assetId_and_recordedAt", (q) =>
+				q.eq("userId", userId).eq("assetId", args.assetId),
 			)
 			.order("desc")
 			.first();
 	},
 });
 
-export const recordPrice = mutation({
+export const recordPrice = authMutation({
 	args: {
 		assetId: v.id("assets"),
 		price: v.number(),
@@ -402,25 +444,30 @@ export const recordPrice = mutation({
 	},
 	returns: v.id("priceHistory"),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		assertNonNegative("price", args.price);
 		assertTimestamp("recordedAt", args.recordedAt);
 
 		const asset = await ctx.db.get(args.assetId);
-		if (!asset) throw new Error("Asset not found");
+		if (!asset || asset.userId !== userId) throw new Error("Asset not found");
 
 		return await ctx.db.insert("priceHistory", {
+			userId,
 			...args,
 			source: args.source?.trim(),
 		});
 	},
 });
 
-export const removePrice = mutation({
+export const removePrice = authMutation({
 	args: { priceId: v.id("priceHistory") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
+		const { userId } = ctx;
 		const existing = await ctx.db.get(args.priceId);
-		if (!existing) throw new Error("Price record not found");
+		if (!existing || existing.userId !== userId) {
+			throw new Error("Price record not found");
+		}
 		await ctx.db.delete(args.priceId);
 		return null;
 	},

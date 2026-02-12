@@ -25,6 +25,21 @@ This file tracks cross-feature decisions and changes over time.
 - **Buckets metadata**:
   - Add optional `bucketType` with values: `exchange`, `bank`, `wallet`, `vault`.
   - Add active-only listing query for operational flows.
+- **Authentication policy (MVP)**:
+  - Use Better Auth email/password flows with dedicated `signin`, `signup`, and `signout` UX.
+  - Protect all portfolio Convex actions/queries/mutations from unauthenticated access.
+  - Exclude password reset and email verification integration in the MVP scope.
+- **Authentication implementation pattern**:
+  - Add reusable authenticated Convex wrappers (`authQuery`, `authMutation`, `authAction`) in `convex/auth.ts` using `convex-helpers/server/customFunctions`.
+  - Inject `userId` from authenticated identity (`tokenIdentifier`) in wrapper context.
+  - Remove per-function repeated auth checks in portfolio domain functions.
+- **Buckets metadata simplification**:
+  - Remove bucket-level `currency` (app uses IRT globally).
+  - Remove `bucketType`; bucket `name` is used to describe where assets are kept.
+- **Portfolio ownership policy**:
+  - All portfolio domain records (`buckets`, `assets`, `transactions`, `priceHistory`) are owned by an authenticated user identifier.
+  - Queries and mutations must always scope by this owner identifier.
+  - Unauthorized and cross-user access returns not found/unauthorized behavior.
 
 ## Open decisions
 

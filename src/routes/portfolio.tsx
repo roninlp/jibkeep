@@ -1,8 +1,7 @@
 import { convexQuery, useConvexMutation } from "@convex-dev/react-query";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -19,41 +18,27 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { authClient } from "@/lib/auth-client";
 import { api } from "../../convex/_generated/api";
 
 export const Route = createFileRoute("/portfolio")({
+	beforeLoad: ({ context }) => {
+		if (!context.isAuthenticated) {
+			throw redirect({ to: "/signin" });
+		}
+	},
 	component: PortfolioPage,
 });
 
-type BucketType = "exchange" | "bank" | "wallet" | "vault";
-
 type BucketFormState = {
 	name: string;
-	currency: string;
-	bucketType: BucketType | "none";
 	notes: string;
 };
 
 const DEFAULT_FORM: BucketFormState = {
 	name: "",
-	currency: "",
-	bucketType: "none",
 	notes: "",
-};
-
-const bucketTypeLabels: Record<BucketType, string> = {
-	exchange: "صرافی",
-	bank: "بانک",
-	wallet: "کیف پول",
-	vault: "گاوصندوق",
 };
 
 function toOptionalString(value: string) {
@@ -61,17 +46,14 @@ function toOptionalString(value: string) {
 	return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function toOptionalBucketType(value: BucketType | "none") {
-	return value === "none" ? undefined : value;
-}
-
 function PortfolioPage() {
+	const navigate = useNavigate();
+	const { data: session } = authClient.useSession();
 	const createNameId = useId();
-	const createCurrencyId = useId();
 	const createNotesId = useId();
 	const editNameId = useId();
-	const editCurrencyId = useId();
 	const editNotesId = useId();
+	const [isSigningOut, setIsSigningOut] = useState(false);
 
 	const activeBucketsQuery = useQuery(
 		convexQuery(api.portfolio.listActiveBuckets, {}),
@@ -108,8 +90,6 @@ function PortfolioPage() {
 		event.preventDefault();
 		await createBucketMutation.mutateAsync({
 			name: createForm.name,
-			currency: toOptionalString(createForm.currency),
-			bucketType: toOptionalBucketType(createForm.bucketType),
 			notes: toOptionalString(createForm.notes),
 		});
 		setCreateForm(DEFAULT_FORM);
@@ -122,8 +102,6 @@ function PortfolioPage() {
 		await updateBucketMutation.mutateAsync({
 			bucketId: editingBucketId,
 			name: editForm.name,
-			currency: toOptionalString(editForm.currency),
-			bucketType: toOptionalBucketType(editForm.bucketType),
 			notes: toOptionalString(editForm.notes),
 		});
 
@@ -153,11 +131,30 @@ function PortfolioPage() {
 
 	return (
 		<main className="mx-auto max-w-5xl space-y-6 p-6">
-			<header className="space-y-1">
-				<h1 className="text-2xl font-semibold">مدیریت سبدها</h1>
-				<p className="text-sm text-muted-foreground">
-					ایجاد، ویرایش و بایگانی سبدهای سرمایه‌گذاری
-				</p>
+			<header className="flex flex-wrap items-start justify-between gap-3">
+				<div className="space-y-1">
+					<h1 className="text-2xl font-semibold">مدیریت سبدها</h1>
+					<p className="text-sm text-muted-foreground">
+						ایجاد، ویرایش و بایگانی سبدهای سرمایه‌گذاری
+					</p>
+					{session?.user?.email ? (
+						<p className="text-xs text-muted-foreground">
+							{session.user.email}
+						</p>
+					) : null}
+				</div>
+				<Button
+					variant="outline"
+					disabled={isSigningOut}
+					onClick={async () => {
+						setIsSigningOut(true);
+						await authClient.signOut();
+						await navigate({ to: "/signin" });
+						setIsSigningOut(false);
+					}}
+				>
+					{isSigningOut ? "در حال خروج..." : "خروج"}
+				</Button>
 			</header>
 
 			<Card>
@@ -183,43 +180,6 @@ function PortfolioPage() {
 										}))
 									}
 								/>
-							</div>
-							<div className="space-y-2">
-								<Label htmlFor={createCurrencyId}>ارز مبنا</Label>
-								<Input
-									id={createCurrencyId}
-									placeholder="مثلاً IRT"
-									value={createForm.currency}
-									onChange={(event) =>
-										setCreateForm((prev) => ({
-											...prev,
-											currency: event.target.value,
-										}))
-									}
-								/>
-							</div>
-							<div className="space-y-2">
-								<Label>نوع سبد</Label>
-								<Select
-									value={createForm.bucketType}
-									onValueChange={(value) =>
-										setCreateForm((prev) => ({
-											...prev,
-											bucketType: value as BucketType | "none",
-										}))
-									}
-								>
-									<SelectTrigger className="w-full">
-										<SelectValue placeholder="انتخاب نوع (اختیاری)" />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value="none">بدون نوع</SelectItem>
-										<SelectItem value="exchange">صرافی</SelectItem>
-										<SelectItem value="bank">بانک</SelectItem>
-										<SelectItem value="wallet">کیف پول</SelectItem>
-										<SelectItem value="vault">گاوصندوق</SelectItem>
-									</SelectContent>
-								</Select>
 							</div>
 							<div className="space-y-2 md:col-span-2">
 								<Label htmlFor={createNotesId}>یادداشت</Label>
@@ -264,16 +224,6 @@ function PortfolioPage() {
 								<div className="flex flex-wrap items-center justify-between gap-2">
 									<div className="space-y-1">
 										<p className="font-medium">{bucket.name}</p>
-										<div className="flex flex-wrap items-center gap-2">
-											{bucket.bucketType ? (
-												<Badge variant="outline">
-													{bucketTypeLabels[bucket.bucketType]}
-												</Badge>
-											) : null}
-											{bucket.currency ? (
-												<Badge variant="secondary">{bucket.currency}</Badge>
-											) : null}
-										</div>
 									</div>
 									<div className="flex flex-wrap gap-2">
 										<Button
@@ -282,8 +232,6 @@ function PortfolioPage() {
 												setEditingBucketId(bucket._id);
 												setEditForm({
 													name: bucket.name,
-													currency: bucket.currency ?? "",
-													bucketType: bucket.bucketType ?? "none",
 													notes: bucket.notes ?? "",
 												});
 											}}
@@ -342,42 +290,6 @@ function PortfolioPage() {
 											}))
 										}
 									/>
-								</div>
-								<div className="space-y-2">
-									<Label htmlFor={editCurrencyId}>ارز مبنا</Label>
-									<Input
-										id={editCurrencyId}
-										value={editForm.currency}
-										onChange={(event) =>
-											setEditForm((prev) => ({
-												...prev,
-												currency: event.target.value,
-											}))
-										}
-									/>
-								</div>
-								<div className="space-y-2">
-									<Label>نوع سبد</Label>
-									<Select
-										value={editForm.bucketType}
-										onValueChange={(value) =>
-											setEditForm((prev) => ({
-												...prev,
-												bucketType: value as BucketType | "none",
-											}))
-										}
-									>
-										<SelectTrigger className="w-full">
-											<SelectValue placeholder="انتخاب نوع (اختیاری)" />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectItem value="none">بدون نوع</SelectItem>
-											<SelectItem value="exchange">صرافی</SelectItem>
-											<SelectItem value="bank">بانک</SelectItem>
-											<SelectItem value="wallet">کیف پول</SelectItem>
-											<SelectItem value="vault">گاوصندوق</SelectItem>
-										</SelectContent>
-									</Select>
 								</div>
 								<div className="space-y-2 md:col-span-2">
 									<Label htmlFor={editNotesId}>یادداشت</Label>

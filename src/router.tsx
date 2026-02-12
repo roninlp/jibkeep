@@ -1,16 +1,22 @@
 import { ConvexQueryClient } from "@convex-dev/react-query";
-import { QueryClient } from "@tanstack/react-query";
+import { notifyManager, QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
-import { routerWithQueryClient } from "@tanstack/react-router-with-query";
-import { ConvexProvider } from "convex/react";
+// You may need to install this package if you haven't already
+import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-	const CONVEX_URL = import.meta.env.VITE_CONVEX_URL;
-	if (!CONVEX_URL) {
-		console.error("missing envar VITE_CONVEX_URL");
+	if (typeof document !== "undefined") {
+		notifyManager.setScheduler(window.requestAnimationFrame);
 	}
-	const convexQueryClient = new ConvexQueryClient(CONVEX_URL);
+
+	const convexUrl = import.meta.env.VITE_CONVEX_URL;
+	if (!convexUrl) {
+		throw new Error("VITE_CONVEX_URL is not set");
+	}
+	const convexQueryClient = new ConvexQueryClient(convexUrl, {
+		expectAuth: true,
+	});
 
 	const queryClient: QueryClient = new QueryClient({
 		defaultOptions: {
@@ -21,21 +27,19 @@ export function getRouter() {
 		},
 	});
 	convexQueryClient.connect(queryClient);
+	const router = createRouter({
+		routeTree,
+		defaultPreload: "intent",
+		context: { queryClient, convexQueryClient },
+		scrollRestoration: true,
+		defaultErrorComponent: (err) => <p>{err.error.stack}</p>,
+		defaultNotFoundComponent: () => <p>not found</p>,
+	});
 
-	const router = routerWithQueryClient(
-		createRouter({
-			routeTree,
-			defaultPreload: "intent",
-			context: { queryClient },
-			scrollRestoration: true,
-			Wrap: ({ children }) => (
-				<ConvexProvider client={convexQueryClient.convexClient}>
-					{children}
-				</ConvexProvider>
-			),
-		}),
+	setupRouterSsrQueryIntegration({
+		router,
 		queryClient,
-	);
+	});
 
 	return router;
 }
