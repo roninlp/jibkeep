@@ -43,4 +43,19 @@ export const priceHistoryValidator = v.object({
 	source: v.optional(v.string()),
 });
 
+export const assetPerformanceValidator = v.object({
+	assetId: v.id("assets"),
+	assetName: v.string(),
+	assetCategory: assetCategory,
+	assetUnit: v.optional(v.string()),
+	holdingQuantity: v.number(),
+	avgCostPrice: v.number(),
+	costBasis: v.number(),
+	latestPrice: v.union(v.number(), v.null()),
+	latestPriceRecordedAt: v.union(v.number(), v.null()),
+	currentValue: v.union(v.number(), v.null()),
+	unrealizedPnl: v.union(v.number(), v.null()),
+	unrealizedPnlPercent: v.union(v.number(), v.null()),
+});
+
 export { assetCategory, transactionType };

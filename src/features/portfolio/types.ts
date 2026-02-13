@@ -33,7 +33,7 @@ export type TransactionFormState = {
 	quantity: string;
 	price: string;
 	fees: string;
-	occurredAt: string;
+	occurredAt: Date;
 	notes: string;
 };
 

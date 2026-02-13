@@ -14,6 +14,7 @@ export {
 } from "./portfolio/buckets";
 export {
 	getLatestPrice,
+	listAssetPerformance,
 	listPricesByAsset,
 	recordPrice,
 	removePrice,

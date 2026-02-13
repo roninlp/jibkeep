@@ -80,6 +80,19 @@ This file tracks cross-feature decisions and changes over time.
 - **Asset category expansion**:
   - Expand asset category taxonomy with: `forex`, `commodity`, `fund`, `realEstate`, `collectible`.
   - Keep categories enum-driven across Convex schema and frontend validation for consistent filtering and labels.
+- **Transaction entry UX increment**:
+  - Add direct buy capture in the main portfolio page by selecting `سبد` + `دارایی` and entering quantity/price/fees/date.
+  - Reuse the same shared transaction form component with configurable type field visibility to avoid duplicate UI code.
+  - Keep Convex transaction schema/mutations buy/sell-capable so future dashboards and insights can rely on one ledger model.
+- **Shared combobox form value contract**:
+  - Store selected option identifiers as primitive strings in form state.
+  - Do not persist full option objects in app form values.
+  - Reason: keep shared form fields compatible with Zod schemas and Convex mutation payload validators that expect IDs as strings.
+- **Asset P/L visibility and inline price edit UX**:
+  - Add an all-assets status card to portfolio page showing appreciation/loss per asset.
+  - Use per-asset inline popover for current price update (single numeric field + save/cancel), instead of routing to a separate screen.
+  - Keep valuation read model centralized in `listAssetPerformance` so UI does not duplicate cost-basis/P&L calculations.
+  - Show explicit missing-price state (`قیمت ثبت نشده`) and render value/P&L as unavailable (`—`) until a price is recorded.
 
 ## Open decisions
 

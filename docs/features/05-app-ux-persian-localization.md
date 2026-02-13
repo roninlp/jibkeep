@@ -81,6 +81,9 @@ Build the app experience around Persian-first terminology and clear portfolio wo
 - **2026-02-13**: Authentication status/action UI is now centralized in a shared root-layout component.
   - `AuthStatusButton` reads session state directly and decides between sign-in and sign-out actions.
   - Portfolio feature header no longer owns sign-out state/callback props.
+- **2026-02-13**: Shared combobox form fields now persist primitive option IDs in form state.
+  - The shared `ComboboxField` adapter writes `option.value` (string) instead of the full option object.
+  - This keeps TanStack Form state aligned with Zod schemas that validate identifier fields as strings.
 
 ## Decision Changes
 

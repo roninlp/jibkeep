@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { authMutation, authQuery } from "../auth";
 import { assertNonNegative, assertPositive, assertTimestamp } from "./utils";
-import { priceHistoryValidator } from "./validators";
+import { assetPerformanceValidator, priceHistoryValidator } from "./validators";
 
 export const listPricesByAsset = authQuery({
 	args: {
@@ -42,6 +42,108 @@ export const getLatestPrice = authQuery({
 			)
 			.order("desc")
 			.first();
+	},
+});
+
+export const listAssetPerformance = authQuery({
+	args: {},
+	returns: v.array(assetPerformanceValidator),
+	handler: async (ctx) => {
+		const { userId } = ctx;
+		const assets = await ctx.db
+			.query("assets")
+			.withIndex("by_userId", (q) => q.eq("userId", userId))
+			.order("asc")
+			.collect();
+
+		const results: Array<{
+			assetId: (typeof assets)[number]["_id"];
+			assetName: string;
+			assetCategory: (typeof assets)[number]["category"];
+			assetUnit?: string;
+			holdingQuantity: number;
+			avgCostPrice: number;
+			costBasis: number;
+			latestPrice: number | null;
+			latestPriceRecordedAt: number | null;
+			currentValue: number | null;
+			unrealizedPnl: number | null;
+			unrealizedPnlPercent: number | null;
+		}> = [];
+
+		for (const asset of assets) {
+			const transactions = await ctx.db
+				.query("transactions")
+				.withIndex("by_userId_and_assetId_and_occurredAt", (q) =>
+					q.eq("userId", userId).eq("assetId", asset._id),
+				)
+				.order("asc")
+				.collect();
+
+			let holdingQuantity = 0;
+			let costBasis = 0;
+
+			for (const transaction of transactions) {
+				if (transaction.type === "buy") {
+					holdingQuantity += transaction.quantity;
+					costBasis +=
+						transaction.quantity * transaction.price + (transaction.fees ?? 0);
+					continue;
+				}
+
+				if (holdingQuantity <= 0) {
+					continue;
+				}
+
+				const effectiveSellQuantity = Math.min(
+					transaction.quantity,
+					holdingQuantity,
+				);
+				const averageCostPerUnit = costBasis / holdingQuantity;
+				costBasis -= averageCostPerUnit * effectiveSellQuantity;
+				holdingQuantity -= effectiveSellQuantity;
+
+				if (holdingQuantity <= 1e-12) {
+					holdingQuantity = 0;
+					costBasis = 0;
+				}
+			}
+
+			const latestPriceRecord = await ctx.db
+				.query("priceHistory")
+				.withIndex("by_userId_and_assetId_and_recordedAt", (q) =>
+					q.eq("userId", userId).eq("assetId", asset._id),
+				)
+				.order("desc")
+				.first();
+
+			const latestPrice = latestPriceRecord?.price ?? null;
+			const currentValue =
+				latestPrice === null ? null : holdingQuantity * latestPrice;
+			const unrealizedPnl =
+				currentValue === null ? null : currentValue - costBasis;
+			const unrealizedPnlPercent =
+				unrealizedPnl === null || costBasis <= 0
+					? null
+					: (unrealizedPnl / costBasis) * 100;
+
+			results.push({
+				assetId: asset._id,
+				assetName: asset.name,
+				assetCategory: asset.category,
+				assetUnit: asset.unit,
+				holdingQuantity,
+				avgCostPrice: holdingQuantity > 0 ? costBasis / holdingQuantity : 0,
+				costBasis,
+				latestPrice,
+				latestPriceRecordedAt: latestPriceRecord?.recordedAt ?? null,
+				currentValue,
+				unrealizedPnl,
+				unrealizedPnlPercent,
+			});
+		}
+
+		return results;
 	},
 });
 

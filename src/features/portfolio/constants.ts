@@ -25,7 +25,7 @@ export const DEFAULT_TRANSACTION_FORM: TransactionFormState = {
 	quantity: "",
 	price: "",
 	fees: "",
-	occurredAt: new Date().toISOString().slice(0, 16),
+	occurredAt: new Date(),
 	notes: "",
 };
 

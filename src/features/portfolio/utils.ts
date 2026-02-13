@@ -31,6 +31,18 @@ export function formatNumber(value: number): string {
 	}).format(value);
 }
 
+export function formatCurrency(value: number): string {
+	return `${new Intl.NumberFormat("fa-IR", {
+		maximumFractionDigits: 0,
+	}).format(value)} تومان`;
+}
+
+export function formatPercent(value: number): string {
+	return `${new Intl.NumberFormat("fa-IR", {
+		maximumFractionDigits: 2,
+	}).format(value)}٪`;
+}
+
 export function getAssetCategoryLabel(category: AssetCategory): string {
 	const option = ASSET_CATEGORY_OPTIONS.find((item) => item.value === category);
 	return option?.label ?? category;

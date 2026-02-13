@@ -25,6 +25,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useFieldContext } from "@/lib/forms/app-form-context";
+import { Button } from "../ui/button";
+import { Calendar } from "../ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 
 export type SelectOption = {
 	label: string;
@@ -233,6 +236,69 @@ type ComboboxFieldProps = BaseFieldProps & {
 	emptyText?: string;
 };
 
+type DatePickerFieldProps = BaseFieldProps & {
+	placeholder?: string;
+};
+
+function DatePickerField({
+	label,
+	id,
+	placeholder = "تاریخ را انتخاب کنید",
+	description,
+}: DatePickerFieldProps) {
+	const field = useFieldContext<Date>();
+	const [open, setOpen] = React.useState(false);
+	const generatedId = React.useId();
+	const fieldId = id ?? `${generatedId}-${field.name}`;
+	const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+	const date = field.state.value;
+	const formattedDate = date
+		? new Intl.DateTimeFormat("fa-IR", {
+				year: "numeric",
+				month: "long",
+				day: "2-digit",
+			}).format(date)
+		: "";
+
+	return (
+		<Field data-invalid={isInvalid}>
+			<FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
+			<Popover open={open} onOpenChange={setOpen}>
+				<PopoverTrigger
+					render={
+						<Button
+							id={fieldId}
+							variant="outline"
+							className="justify-start font-normal"
+							aria-invalid={isInvalid}
+						>
+							{date ? formattedDate : <span>{placeholder}</span>}
+						</Button>
+					}
+				/>
+				<PopoverContent className="w-full">
+					<Calendar
+						mode="single"
+						className="w-full"
+						selected={date}
+						onSelect={(date) => {
+							if (!date) {
+								return;
+							}
+							field.handleChange(date);
+							setOpen(false);
+						}}
+					/>
+				</PopoverContent>
+			</Popover>
+			{description ? <FieldDescription>{description}</FieldDescription> : null}
+			{isInvalid ? (
+				<FieldError errors={toFieldErrors(field.state.meta.errors)} />
+			) : null}
+		</Field>
+	);
+}
+
 function ComboboxField({
 	label,
 	description,
@@ -245,6 +311,8 @@ function ComboboxField({
 	const generatedId = React.useId();
 	const fieldId = id ?? `${generatedId}-${field.name}`;
 	const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+	const selectedOption =
+		options.find((option) => option.value === field.state.value) ?? null;
 
 	return (
 		<Field data-invalid={isInvalid}>
@@ -252,8 +320,10 @@ function ComboboxField({
 			<Combobox
 				items={options}
 				name={field.name}
-				value={field.state.value}
-				onValueChange={(value) => field.handleChange(value ?? "")}
+				value={selectedOption}
+				onValueChange={(value: SelectOption | null) => {
+					field.handleChange(value?.value ?? "");
+				}}
 			>
 				<ComboboxInput
 					id={fieldId}
@@ -264,11 +334,11 @@ function ComboboxField({
 				<ComboboxContent>
 					<ComboboxEmpty>{emptyText}</ComboboxEmpty>
 					<ComboboxList>
-						{options.map((option) => (
-							<ComboboxItem key={option.value} value={option.value}>
+						{(option: SelectOption) => (
+							<ComboboxItem key={option.value} value={option}>
 								{option.label}
 							</ComboboxItem>
-						))}
+						)}
 					</ComboboxList>
 				</ComboboxContent>
 			</Combobox>
@@ -283,6 +353,7 @@ function ComboboxField({
 export {
 	CheckboxField,
 	ComboboxField,
+	DatePickerField,
 	SelectField,
 	TextInputField,
 	TextareaField,

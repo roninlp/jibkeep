@@ -68,3 +68,7 @@ Track what is owned (`assets`) and how holdings change over time (`transactions`
 - **2026-02-13**: Asset input form reduced to only required fields for this product phase.
   - Removed `symbol` and `currency` inputs from create/edit dialogs.
   - Reason: avoid redundant data capture since app reporting currency is fixed to IRT.
+- **2026-02-13**: Portfolio page now includes direct buy registration per `سبد` + `دارایی`.
+  - Reused shared transaction form primitives and Convex transaction mutation.
+  - Kept backend transaction model buy/sell-ready, while current primary UX focuses on buy flow.
+  - Reason: deliver fast daily data entry now and preserve clean extension path for insights/dashboards.

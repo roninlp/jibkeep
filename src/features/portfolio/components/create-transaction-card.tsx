@@ -7,6 +7,8 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
+import { TRANSACTION_TYPE_OPTIONS } from "../constants";
+import type { SelectOption, TransactionType } from "../types";
 import { TransactionFields } from "./transaction-fields";
 
 type CreateTransactionCardProps = {
@@ -15,6 +17,8 @@ type CreateTransactionCardProps = {
 	bucketOptions: Array<{ label: string; value: string }>;
 	assetOptions: Array<{ label: string; value: string }>;
 	hasRequiredData: boolean;
+	showTypeField?: boolean;
+	transactionTypeOptions?: Array<SelectOption<TransactionType>>;
 };
 
 export function CreateTransactionCard({
@@ -23,6 +27,8 @@ export function CreateTransactionCard({
 	bucketOptions,
 	assetOptions,
 	hasRequiredData,
+	showTypeField = true,
+	transactionTypeOptions = TRANSACTION_TYPE_OPTIONS,
 }: CreateTransactionCardProps) {
 	return (
 		<Card>
@@ -50,6 +56,8 @@ export function CreateTransactionCard({
 							form={form}
 							bucketOptions={bucketOptions}
 							assetOptions={assetOptions}
+							showTypeField={showTypeField}
+							transactionTypeOptions={transactionTypeOptions}
 						/>
 						{error ? <FieldError errors={[{ message: error }]} /> : null}
 						<form.AppForm>

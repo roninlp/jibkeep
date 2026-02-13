@@ -7,9 +7,13 @@ import {
 	getDefaultClassNames,
 	type Locale,
 } from "react-day-picker";
-import { DayPicker } from "react-day-picker/jalali";
+import { DayPicker, faIR, getDateLib } from "react-day-picker/jalali";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+const dateLib = getDateLib({
+	locale: faIR,
+});
 
 function Calendar({
 	className,
@@ -221,4 +225,4 @@ function CalendarDayButton({
 	);
 }
 
-export { Calendar, CalendarDayButton };
+export { Calendar, CalendarDayButton, dateLib };

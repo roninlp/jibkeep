@@ -49,10 +49,10 @@ export const transactionFormSchema = z
 			const parsedValue = Number(value);
 			return Number.isFinite(parsedValue) && parsedValue >= 0;
 		}, "کارمزد باید صفر یا بزرگ‌تر باشد."),
-		occurredAt: z.string().min(1, "زمان انجام تراکنش الزامی است."),
+		occurredAt: z.date({ message: "تاریخ تراکنش الزامی است." }),
 		notes: z.string().max(1000, "یادداشت باید حداکثر ۱۰۰۰ کاراکتر باشد."),
 	})
-	.refine((value) => Number.isFinite(new Date(value.occurredAt).getTime()), {
+	.refine((value) => Number.isFinite(value.occurredAt.getTime()), {
 		path: ["occurredAt"],
-		message: "زمان انجام تراکنش معتبر نیست.",
+		message: "تاریخ تراکنش معتبر نیست.",
 	});

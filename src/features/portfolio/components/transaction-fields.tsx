@@ -10,8 +10,16 @@ export const TransactionFields = withForm({
 	props: {
 		bucketOptions: [] as Array<{ label: string; value: string }>,
 		assetOptions: [] as Array<{ label: string; value: string }>,
+		showTypeField: true,
+		transactionTypeOptions: TRANSACTION_TYPE_OPTIONS,
 	},
-	render: function Render({ form, bucketOptions, assetOptions }) {
+	render: function Render({
+		form,
+		bucketOptions,
+		assetOptions,
+		showTypeField,
+		transactionTypeOptions,
+	}) {
 		return (
 			<FieldGroup>
 				<form.AppField name="bucketId">
@@ -34,15 +42,17 @@ export const TransactionFields = withForm({
 						/>
 					)}
 				</form.AppField>
-				<form.AppField name="type">
-					{(field) => (
-						<field.SelectField
-							label="نوع تراکنش"
-							options={TRANSACTION_TYPE_OPTIONS}
-							triggerClassName="min-w-40"
-						/>
-					)}
-				</form.AppField>
+				{showTypeField ? (
+					<form.AppField name="type">
+						{(field) => (
+							<field.SelectField
+								label="نوع تراکنش"
+								options={transactionTypeOptions}
+								triggerClassName="min-w-40"
+							/>
+						)}
+					</form.AppField>
+				) : null}
 				<form.AppField name="quantity">
 					{(field) => (
 						<field.TextInputField
@@ -77,9 +87,7 @@ export const TransactionFields = withForm({
 					)}
 				</form.AppField>
 				<form.AppField name="occurredAt">
-					{(field) => (
-						<field.TextInputField label="زمان انجام" type="datetime-local" />
-					)}
+					{(field) => <field.DatePickerField label="تاریخ انجام" />}
 				</form.AppField>
 				<form.AppField name="notes">
 					{(field) => (
