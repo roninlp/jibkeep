@@ -66,16 +66,17 @@ export function PortfolioPage() {
 	const [createAssetOpen, setCreateAssetOpen] = useState(false);
 	const [createTransactionOpen, setCreateTransactionOpen] = useState(false);
 	const [editAssetId, setEditAssetId] = useState<AssetId | null>(null);
-	const [createBucketError, setCreateBucketError] = useState<string | null>(null);
+	const [createBucketError, setCreateBucketError] = useState<string | null>(
+		null,
+	);
 	const [editBucketError, setEditBucketError] = useState<string | null>(null);
 	const [createAssetError, setCreateAssetError] = useState<string | null>(null);
 	const [editAssetError, setEditAssetError] = useState<string | null>(null);
 	const [createTransactionError, setCreateTransactionError] = useState<
 		string | null
 	>(null);
-	const [pricePopoverAssetId, setPricePopoverAssetId] = useState<AssetId | null>(
-		null,
-	);
+	const [pricePopoverAssetId, setPricePopoverAssetId] =
+		useState<AssetId | null>(null);
 	const [priceDraftByAssetId, setPriceDraftByAssetId] = useState<
 		Record<string, string>
 	>({});
@@ -279,7 +280,9 @@ export function PortfolioPage() {
 	};
 
 	const closePricePopover = (assetId: AssetId) => {
-		setPricePopoverAssetId((previous) => (previous === assetId ? null : previous));
+		setPricePopoverAssetId((previous) =>
+			previous === assetId ? null : previous,
+		);
 		setPriceErrorByAssetId((previous) => ({
 			...previous,
 			[assetId]: null,
@@ -342,12 +345,16 @@ export function PortfolioPage() {
 		assetsQuery.isPending ||
 		assetPerformanceQuery.isPending;
 	const hasError =
-		activeBucketsQuery.error || assetsQuery.error || assetPerformanceQuery.error;
+		activeBucketsQuery.error ||
+		assetsQuery.error ||
+		assetPerformanceQuery.error;
 
 	const selectedBucketForEdit = activeBuckets.find(
 		(bucket) => bucket._id === editBucketId,
 	);
-	const selectedAssetForEdit = assets.find((asset) => asset._id === editAssetId);
+	const selectedAssetForEdit = assets.find(
+		(asset) => asset._id === editAssetId,
+	);
 
 	if (isLoading) {
 		return (
@@ -405,14 +412,19 @@ export function PortfolioPage() {
 													setEditBucketError(null);
 													setEditBucketId(bucket._id);
 													editBucketForm.setFieldValue("name", bucket.name);
-													editBucketForm.setFieldValue("notes", bucket.notes ?? "");
+													editBucketForm.setFieldValue(
+														"notes",
+														bucket.notes ?? "",
+													);
 												}}
 											>
 												ویرایش
 											</Button>
 										</div>
 										{bucket.notes ? (
-											<p className="text-sm text-muted-foreground">{bucket.notes}</p>
+											<p className="text-sm text-muted-foreground">
+												{bucket.notes}
+											</p>
 										) : null}
 									</div>
 								))
@@ -452,7 +464,10 @@ export function PortfolioPage() {
 													setEditAssetError(null);
 													setEditAssetId(asset._id);
 													editAssetForm.setFieldValue("name", asset.name);
-													editAssetForm.setFieldValue("category", asset.category);
+													editAssetForm.setFieldValue(
+														"category",
+														asset.category,
+													);
 													editAssetForm.setFieldValue("unit", asset.unit ?? "");
 												}}
 											>
@@ -481,8 +496,8 @@ export function PortfolioPage() {
 									<EmptyHeader>
 										<EmptyTitle>دارایی‌ای برای تحلیل وجود ندارد</EmptyTitle>
 										<EmptyDescription>
-											بعد از ایجاد دارایی و ثبت تراکنش، سود/زیان اینجا نمایش داده
-											می‌شود.
+											بعد از ایجاد دارایی و ثبت تراکنش، سود/زیان اینجا نمایش
+											داده می‌شود.
 										</EmptyDescription>
 									</EmptyHeader>
 								</Empty>
@@ -500,7 +515,10 @@ export function PortfolioPage() {
 													: "text-foreground";
 
 									return (
-										<div key={item.assetId} className="rounded-lg border p-3 space-y-3">
+										<div
+											key={item.assetId}
+											className="rounded-lg border p-3 space-y-3"
+										>
 											<div className="flex flex-wrap items-center justify-between gap-2">
 												<div className="space-y-1">
 													<p className="font-medium">{item.assetName}</p>
@@ -532,7 +550,9 @@ export function PortfolioPage() {
 												<p>بهای تمام‌شده: {formatCurrency(item.costBasis)}</p>
 												<p>
 													قیمت روز:{" "}
-													{item.latestPrice === null ? "—" : formatCurrency(item.latestPrice)}
+													{item.latestPrice === null
+														? "—"
+														: formatCurrency(item.latestPrice)}
 												</p>
 												<p>
 													ارزش فعلی:{" "}
@@ -575,7 +595,9 @@ export function PortfolioPage() {
 													</PopoverTrigger>
 													<PopoverContent className="w-80 space-y-3">
 														<PopoverHeader>
-															<PopoverTitle>قیمت روز {item.assetName}</PopoverTitle>
+															<PopoverTitle>
+																قیمت روز {item.assetName}
+															</PopoverTitle>
 															<PopoverDescription>
 																قیمت واحد را به تومان ثبت کنید.
 															</PopoverDescription>
@@ -587,11 +609,16 @@ export function PortfolioPage() {
 															placeholder="مثال: 1200000"
 															value={priceDraft}
 															onChange={(event) =>
-																handlePriceDraftChange(item.assetId, event.currentTarget.value)
+																handlePriceDraftChange(
+																	item.assetId,
+																	event.currentTarget.value,
+																)
 															}
 														/>
 														{priceError ? (
-															<p className="text-xs text-destructive">{priceError}</p>
+															<p className="text-xs text-destructive">
+																{priceError}
+															</p>
 														) : null}
 														<div className="flex justify-end gap-2">
 															<Button
@@ -604,9 +631,13 @@ export function PortfolioPage() {
 															<Button
 																size="sm"
 																disabled={recordPriceMutation.isPending}
-																onClick={() => void submitAssetPrice(item.assetId)}
+																onClick={() =>
+																	void submitAssetPrice(item.assetId)
+																}
 															>
-																{recordPriceMutation.isPending ? "در حال ثبت..." : "ذخیره"}
+																{recordPriceMutation.isPending
+																	? "در حال ثبت..."
+																	: "ذخیره"}
 															</Button>
 														</div>
 													</PopoverContent>
