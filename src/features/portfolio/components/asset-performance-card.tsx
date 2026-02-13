@@ -1,6 +1,9 @@
+import { useConvexMutation } from "@convex-dev/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import {
 	Popover,
 	PopoverContent,
@@ -9,7 +12,8 @@ import {
 	PopoverTitle,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import type { AssetPerformance } from "../types";
+import { api } from "../../../../convex/_generated/api";
+import type { AssetCategory, AssetId } from "../types";
 import {
 	formatCurrency,
 	formatNumber,
@@ -18,16 +22,23 @@ import {
 	getAssetCategoryLabel,
 } from "../utils";
 
+type AssetPerformanceItem = {
+	assetId: AssetId;
+	assetName: string;
+	assetCategory: AssetCategory;
+	assetUnit?: string;
+	holdingQuantity: number;
+	avgCostPrice: number;
+	costBasis: number;
+	latestPrice: number | null;
+	latestPriceRecordedAt: number | null;
+	currentValue: number | null;
+	unrealizedPnl: number | null;
+	unrealizedPnlPercent: number | null;
+};
+
 type AssetPerformanceCardProps = {
-	item: AssetPerformance;
-	isPricePopoverOpen: boolean;
-	priceDraft: string;
-	priceError: string | null;
-	isSubmitting: boolean;
-	onOpenPricePopover: () => void;
-	onClosePricePopover: () => void;
-	onPriceDraftChange: (value: string) => void;
-	onSubmitPrice: () => void;
+	item: AssetPerformanceItem;
 };
 
 function getPnlClassName(unrealizedPnl: number | null): string {
@@ -51,17 +62,61 @@ function getPnlLabel(unrealizedPnl: number | null): string {
 	return "در زیان";
 }
 
-export function AssetPerformanceCard({
-	item,
-	isPricePopoverOpen,
-	priceDraft,
-	priceError,
-	isSubmitting,
-	onOpenPricePopover,
-	onClosePricePopover,
-	onPriceDraftChange,
-	onSubmitPrice,
-}: AssetPerformanceCardProps) {
+export function AssetPerformanceCard({ item }: AssetPerformanceCardProps) {
+	const queryClient = useQueryClient();
+	const [isOpen, setIsOpen] = useState(false);
+	const [priceDraft, setPriceDraft] = useState(
+		item.latestPrice === null ? "" : String(item.latestPrice),
+	);
+	const [error, setError] = useState<string | null>(null);
+
+	const recordPriceMutation = useMutation({
+		mutationFn: useConvexMutation(api.portfolio.recordPrice),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({
+				queryKey: ["assetPerformance"],
+			});
+			setIsOpen(false);
+			setError(null);
+		},
+		onError: (err) => {
+			setError(
+				err instanceof Error
+					? err.message
+					: "خطا در ثبت قیمت. لطفاً دوباره تلاش کنید.",
+			);
+		},
+	});
+
+	const handleOpenChange = (open: boolean) => {
+		setIsOpen(open);
+		if (open) {
+			setPriceDraft(item.latestPrice === null ? "" : String(item.latestPrice));
+			setError(null);
+		}
+	};
+
+	const handleSubmit = () => {
+		const rawValue = priceDraft.trim();
+		if (!rawValue) {
+			setError("قیمت را وارد کنید.");
+			return;
+		}
+
+		const parsedPrice = Number(rawValue);
+		if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+			setError("قیمت باید یک عدد معتبر و غیرمنفی باشد.");
+			return;
+		}
+
+		recordPriceMutation.mutate({
+			assetId: item.assetId,
+			price: parsedPrice,
+			recordedAt: Date.now(),
+			source: "manual-popover",
+		});
+	};
+
 	const pnlClassName = getPnlClassName(item.unrealizedPnl);
 
 	return (
@@ -109,16 +164,7 @@ export function AssetPerformanceCard({
 						? formatTimestamp(item.latestPriceRecordedAt)
 						: "ثبت نشده"}
 				</p>
-				<Popover
-					open={isPricePopoverOpen}
-					onOpenChange={(open) => {
-						if (open) {
-							onOpenPricePopover();
-						} else {
-							onClosePricePopover();
-						}
-					}}
-				>
+				<Popover open={isOpen} onOpenChange={handleOpenChange}>
 					<PopoverTrigger>
 						<Button variant="outline" size="sm">
 							ثبت/تغییر قیمت روز
@@ -131,25 +177,29 @@ export function AssetPerformanceCard({
 								قیمت واحد را به تومان ثبت کنید.
 							</PopoverDescription>
 						</PopoverHeader>
-						<Input
-							type="number"
-							min={0}
-							step="any"
+						<NumberInput
 							placeholder="مثال: 1200000"
 							value={priceDraft}
-							onChange={(event) =>
-								onPriceDraftChange(event.currentTarget.value)
-							}
+							onChange={(value: string) => {
+								setPriceDraft(value);
+								setError(null);
+							}}
 						/>
-						{priceError ? (
-							<p className="text-xs text-destructive">{priceError}</p>
-						) : null}
+						{error ? <p className="text-xs text-destructive">{error}</p> : null}
 						<div className="flex justify-end gap-2">
-							<Button variant="outline" size="sm" onClick={onClosePricePopover}>
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => setIsOpen(false)}
+							>
 								انصراف
 							</Button>
-							<Button size="sm" disabled={isSubmitting} onClick={onSubmitPrice}>
-								{isSubmitting ? "در حال ثبت..." : "ذخیره"}
+							<Button
+								size="sm"
+								disabled={recordPriceMutation.isPending}
+								onClick={handleSubmit}
+							>
+								{recordPriceMutation.isPending ? "در حال ثبت..." : "ذخیره"}
 							</Button>
 						</div>
 					</PopoverContent>

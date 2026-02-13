@@ -1,3 +1,5 @@
+import { convexQuery } from "@convex-dev/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
 	Empty,
@@ -5,32 +7,14 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@/components/ui/empty";
-import type { AssetId, AssetPerformance } from "../types";
+import { api } from "../../../../convex/_generated/api";
 import { AssetPerformanceCard } from "./asset-performance-card";
 
-type AssetPerformanceListProps = {
-	assetPerformance: Array<AssetPerformance>;
-	openPopoverAssetId: AssetId | null;
-	priceDraftByAssetId: Record<string, string>;
-	priceErrorByAssetId: Record<string, string | null>;
-	isSubmitting: boolean;
-	onOpenPricePopover: (assetId: AssetId, latestPrice: number | null) => void;
-	onClosePricePopover: (assetId: AssetId) => void;
-	onPriceDraftChange: (assetId: AssetId, value: string) => void;
-	onSubmitPrice: (assetId: AssetId) => void;
-};
+export function AssetPerformanceList() {
+	const { data: assetPerformance = [] } = useSuspenseQuery(
+		convexQuery(api.portfolio.listAssetPerformance, {}),
+	);
 
-export function AssetPerformanceList({
-	assetPerformance,
-	openPopoverAssetId,
-	priceDraftByAssetId,
-	priceErrorByAssetId,
-	isSubmitting,
-	onOpenPricePopover,
-	onClosePricePopover,
-	onPriceDraftChange,
-	onSubmitPrice,
-}: AssetPerformanceListProps) {
 	if (assetPerformance.length === 0) {
 		return (
 			<Card>
@@ -59,22 +43,7 @@ export function AssetPerformanceList({
 			</CardHeader>
 			<CardContent className="space-y-3">
 				{assetPerformance.map((item) => (
-					<AssetPerformanceCard
-						key={item.assetId}
-						item={item}
-						isPricePopoverOpen={openPopoverAssetId === item.assetId}
-						priceDraft={priceDraftByAssetId[item.assetId] ?? ""}
-						priceError={priceErrorByAssetId[item.assetId] ?? null}
-						isSubmitting={isSubmitting}
-						onOpenPricePopover={() =>
-							onOpenPricePopover(item.assetId, item.latestPrice)
-						}
-						onClosePricePopover={() => onClosePricePopover(item.assetId)}
-						onPriceDraftChange={(value) =>
-							onPriceDraftChange(item.assetId, value)
-						}
-						onSubmitPrice={() => onSubmitPrice(item.assetId)}
-					/>
+					<AssetPerformanceCard key={item.assetId} item={item} />
 				))}
 			</CardContent>
 		</Card>

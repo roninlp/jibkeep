@@ -47,18 +47,3 @@ export type SelectOption<TValue extends string> = {
 	label: string;
 	value: TValue;
 };
-
-export type AssetPerformance = {
-	assetId: AssetId;
-	assetName: string;
-	assetCategory: AssetCategory;
-	assetUnit?: string;
-	holdingQuantity: number;
-	avgCostPrice: number;
-	costBasis: number;
-	latestPrice: number | null;
-	latestPriceRecordedAt: number | null;
-	currentValue: number | null;
-	unrealizedPnl: number | null;
-	unrealizedPnlPercent: number | null;
-};

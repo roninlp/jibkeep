@@ -16,6 +16,7 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import {
 	Select,
 	SelectContent,
@@ -70,13 +71,16 @@ type BaseFieldProps = {
 type TextInputFieldProps = BaseFieldProps &
 	Omit<
 		React.ComponentProps<typeof Input>,
-		"id" | "name" | "value" | "onBlur" | "onChange"
-	>;
+		"id" | "name" | "value" | "onBlur" | "onChange" | "type"
+	> & {
+		type?: "text" | "number";
+	};
 
 function TextInputField({
 	label,
 	description,
 	id,
+	type = "text",
 	...props
 }: TextInputFieldProps) {
 	const field = useFieldContext<string>();
@@ -87,15 +91,28 @@ function TextInputField({
 	return (
 		<Field data-invalid={isInvalid}>
 			<FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
-			<Input
-				id={fieldId}
-				name={field.name}
-				value={field.state.value}
-				onBlur={field.handleBlur}
-				onChange={(event) => field.handleChange(event.target.value)}
-				aria-invalid={isInvalid}
-				{...props}
-			/>
+			{type === "number" ? (
+				<NumberInput
+					id={fieldId}
+					name={field.name}
+					value={field.state.value}
+					onBlur={field.handleBlur}
+					onChange={(value: string) => field.handleChange(value)}
+					aria-invalid={isInvalid}
+					{...props}
+				/>
+			) : (
+				<Input
+					id={fieldId}
+					name={field.name}
+					value={field.state.value}
+					onBlur={field.handleBlur}
+					onChange={(event) => field.handleChange(event.target.value)}
+					aria-invalid={isInvalid}
+					type={type}
+					{...props}
+				/>
+			)}
 			{description ? <FieldDescription>{description}</FieldDescription> : null}
 			{isInvalid ? (
 				<FieldError errors={toFieldErrors(field.state.meta.errors)} />

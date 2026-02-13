@@ -1,6 +1,5 @@
-import { convexQuery, useConvexMutation } from "@convex-dev/react-query";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { convexQuery } from "@convex-dev/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -15,32 +14,15 @@ import { AssetPerformanceList } from "./components/asset-performance-list";
 import { BucketDialog } from "./components/bucket-dialog";
 import { PortfolioHeader } from "./components/portfolio-header";
 import { TransactionDialog } from "./components/transaction-dialog";
-import type { AssetId } from "./types";
 import { getAssetCategoryLabel } from "./utils";
 
 export function PortfolioPage() {
-	const [pricePopoverAssetId, setPricePopoverAssetId] =
-		useState<AssetId | null>(null);
-	const [priceDraftByAssetId, setPriceDraftByAssetId] = useState<
-		Record<string, string>
-	>({});
-	const [priceErrorByAssetId, setPriceErrorByAssetId] = useState<
-		Record<string, string | null>
-	>({});
-
 	const { data: activeBuckets = [] } = useSuspenseQuery(
 		convexQuery(api.portfolio.listActiveBuckets, {}),
 	);
 	const { data: assets = [] } = useSuspenseQuery(
 		convexQuery(api.portfolio.listAssets, {}),
 	);
-	const { data: assetPerformance = [] } = useSuspenseQuery(
-		convexQuery(api.portfolio.listAssetPerformance, {}),
-	);
-
-	const recordPriceMutation = useMutation({
-		mutationFn: useConvexMutation(api.portfolio.recordPrice),
-	});
 
 	const bucketOptions = activeBuckets.map((bucket) => ({
 		label: bucket.name,
@@ -52,64 +34,6 @@ export function PortfolioPage() {
 	}));
 	const hasRequiredTransactionData =
 		activeBuckets.length > 0 && assets.length > 0;
-
-	const openPricePopover = (assetId: AssetId, latestPrice: number | null) => {
-		setPricePopoverAssetId(assetId);
-		setPriceDraftByAssetId((prev) => ({
-			...prev,
-			[assetId]:
-				prev[assetId] ?? (latestPrice === null ? "" : String(latestPrice)),
-		}));
-		setPriceErrorByAssetId((prev) => ({ ...prev, [assetId]: null }));
-	};
-
-	const closePricePopover = (assetId: AssetId) => {
-		setPricePopoverAssetId((prev) => (prev === assetId ? null : prev));
-		setPriceErrorByAssetId((prev) => ({ ...prev, [assetId]: null }));
-	};
-
-	const handlePriceDraftChange = (assetId: AssetId, value: string) => {
-		setPriceDraftByAssetId((prev) => ({ ...prev, [assetId]: value }));
-		setPriceErrorByAssetId((prev) => ({ ...prev, [assetId]: null }));
-	};
-
-	const submitAssetPrice = async (assetId: AssetId) => {
-		const rawValue = priceDraftByAssetId[assetId]?.trim() ?? "";
-		if (!rawValue) {
-			setPriceErrorByAssetId((prev) => ({
-				...prev,
-				[assetId]: "قیمت را وارد کنید.",
-			}));
-			return;
-		}
-
-		const parsedPrice = Number(rawValue);
-		if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
-			setPriceErrorByAssetId((prev) => ({
-				...prev,
-				[assetId]: "قیمت باید یک عدد معتبر و غیرمنفی باشد.",
-			}));
-			return;
-		}
-
-		try {
-			await recordPriceMutation.mutateAsync({
-				assetId,
-				price: parsedPrice,
-				recordedAt: Date.now(),
-				source: "manual-popover",
-			});
-			setPricePopoverAssetId((prev) => (prev === assetId ? null : prev));
-		} catch (error) {
-			setPriceErrorByAssetId((prev) => ({
-				...prev,
-				[assetId]:
-					error instanceof Error
-						? error.message
-						: "خطا در ثبت قیمت. لطفاً دوباره تلاش کنید.",
-			}));
-		}
-	};
 
 	return (
 		<main className="mx-auto max-w-6xl space-y-6 p-6">
@@ -202,17 +126,7 @@ export function PortfolioPage() {
 				</aside>
 
 				<section className="space-y-6">
-					<AssetPerformanceList
-						assetPerformance={assetPerformance}
-						openPopoverAssetId={pricePopoverAssetId}
-						priceDraftByAssetId={priceDraftByAssetId}
-						priceErrorByAssetId={priceErrorByAssetId}
-						isSubmitting={recordPriceMutation.isPending}
-						onOpenPricePopover={openPricePopover}
-						onClosePricePopover={closePricePopover}
-						onPriceDraftChange={handlePriceDraftChange}
-						onSubmitPrice={submitAssetPrice}
-					/>
+					<AssetPerformanceList />
 
 					<Card>
 						<CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
