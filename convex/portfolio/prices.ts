@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { authMutation, authQuery } from "../auth";
 import { assertNonNegative, assertPositive, assertTimestamp } from "./utils";
 import { assetPerformanceValidator, priceHistoryValidator } from "./validators";
@@ -161,7 +161,8 @@ export const recordPrice = authMutation({
 		assertTimestamp("recordedAt", args.recordedAt);
 
 		const asset = await ctx.db.get(args.assetId);
-		if (!asset || asset.userId !== userId) throw new Error("Asset not found");
+		if (!asset || asset.userId !== userId)
+			throw new ConvexError("Asset not found");
 
 		return await ctx.db.insert("priceHistory", {
 			userId,
@@ -178,7 +179,7 @@ export const removePrice = authMutation({
 		const { userId } = ctx;
 		const existing = await ctx.db.get(args.priceId);
 		if (!existing || existing.userId !== userId) {
-			throw new Error("Price record not found");
+			throw new ConvexError("Price record not found");
 		}
 		await ctx.db.delete(args.priceId);
 		return null;

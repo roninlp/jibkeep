@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { authMutation, authQuery } from "../auth";
 import { stripUndefined } from "./utils";
 import { bucketValidator } from "./validators";
@@ -51,7 +51,7 @@ export const createBucket = authMutation({
 	returns: v.id("buckets"),
 	handler: async (ctx, args) => {
 		const { userId } = ctx;
-		if (!args.name.trim()) throw new Error("name cannot be empty");
+		if (!args.name.trim()) throw new ConvexError("name cannot be empty");
 		return await ctx.db.insert("buckets", {
 			userId,
 			name: args.name.trim(),
@@ -75,7 +75,7 @@ export const updateBucket = authMutation({
 
 		const existing = await ctx.db.get(bucketId);
 		if (!existing || existing.userId !== userId)
-			throw new Error("Bucket not found");
+			throw new ConvexError("Bucket not found");
 
 		const cleanUpdates = stripUndefined({
 			...updates,
@@ -84,7 +84,7 @@ export const updateBucket = authMutation({
 		});
 
 		if ("name" in cleanUpdates && !cleanUpdates.name) {
-			throw new Error("name cannot be empty");
+			throw new ConvexError("name cannot be empty");
 		}
 
 		if (Object.keys(cleanUpdates).length > 0) {
@@ -101,7 +101,7 @@ export const removeBucket = authMutation({
 		const { userId } = ctx;
 		const existing = await ctx.db.get(args.bucketId);
 		if (!existing || existing.userId !== userId)
-			throw new Error("Bucket not found");
+			throw new ConvexError("Bucket not found");
 
 		if (existing.isArchived) return null;
 
@@ -117,7 +117,7 @@ export const restoreBucket = authMutation({
 		const { userId } = ctx;
 		const existing = await ctx.db.get(args.bucketId);
 		if (!existing || existing.userId !== userId)
-			throw new Error("Bucket not found");
+			throw new ConvexError("Bucket not found");
 
 		if (!existing.isArchived) return null;
 

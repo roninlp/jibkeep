@@ -22,6 +22,7 @@ Build the app experience around Persian-first terminology and clear portfolio wo
 - [x] Portfolio bucket create/edit forms migrated to shared TanStack Form components
 - [x] Portfolio buckets/assets management moved to sidebar cards with dialog-based create/edit forms
 - [x] Shared auth status/action control added to app layout header
+- [x] `/portfolio` route now prefetches Convex data with TanStack Router loader + Suspense queries for SSR-ready rendering
 - [ ] Persian labels dictionary not centralized yet
 - [ ] Transaction and pricing form flows not implemented yet
 
@@ -41,6 +42,7 @@ Build the app experience around Persian-first terminology and clear portfolio wo
 - [x] Extract shared bucket fields abstraction with `withForm` to avoid duplicate field markup
 - [x] Redesign portfolio page to hide forms by default and open create/edit forms in dialogs from sidebar actions
 - [x] Add shared auth control in root layout header
+- [x] Prefetch portfolio queries in route loader and consume with `useSuspenseQuery`
 - [ ] Use Persian labels consistently (`سبدها`, `دارایی`, etc.)
 - [ ] Add forms: add transaction, record price
 - [ ] Add read views: transaction history, latest prices
@@ -84,6 +86,10 @@ Build the app experience around Persian-first terminology and clear portfolio wo
 - **2026-02-13**: Shared combobox form fields now persist primitive option IDs in form state.
   - The shared `ComboboxField` adapter writes `option.value` (string) instead of the full option object.
   - This keeps TanStack Form state aligned with Zod schemas that validate identifier fields as strings.
+- **2026-02-13**: `/portfolio` route now follows SSR-first data loading via TanStack Router + React Query suspense.
+  - Auth is checked in route `beforeLoad` so unauthenticated users are redirected before page render.
+  - Portfolio read queries are prefetched in route `loader` and consumed in page with `useSuspenseQuery`.
+  - Portfolio page local state was consolidated into a single dialog state and grouped form-error state.
 
 ## Decision Changes
 

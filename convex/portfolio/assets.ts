@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { authMutation, authQuery } from "../auth";
 import { stripUndefined } from "./utils";
 import { assetCategory, assetValidator } from "./validators";
@@ -37,7 +37,7 @@ export const createAsset = authMutation({
 	returns: v.id("assets"),
 	handler: async (ctx, args) => {
 		const { userId } = ctx;
-		if (!args.name.trim()) throw new Error("name cannot be empty");
+		if (!args.name.trim()) throw new ConvexError("name cannot be empty");
 		return await ctx.db.insert("assets", {
 			userId,
 			...args,
@@ -61,7 +61,7 @@ export const updateAsset = authMutation({
 
 		const existing = await ctx.db.get(assetId);
 		if (!existing || existing.userId !== userId)
-			throw new Error("Asset not found");
+			throw new ConvexError("Asset not found");
 
 		const cleanUpdates = stripUndefined({
 			...updates,
@@ -70,7 +70,7 @@ export const updateAsset = authMutation({
 		});
 
 		if ("name" in cleanUpdates && !cleanUpdates.name) {
-			throw new Error("name cannot be empty");
+			throw new ConvexError("name cannot be empty");
 		}
 
 		if (Object.keys(cleanUpdates).length > 0) {
@@ -87,7 +87,7 @@ export const removeAsset = authMutation({
 		const { userId } = ctx;
 		const existing = await ctx.db.get(args.assetId);
 		if (!existing || existing.userId !== userId)
-			throw new Error("Asset not found");
+			throw new ConvexError("Asset not found");
 
 		const relatedTx = await ctx.db
 			.query("transactions")
@@ -97,7 +97,7 @@ export const removeAsset = authMutation({
 			.first();
 
 		if (relatedTx) {
-			throw new Error(
+			throw new ConvexError(
 				"Cannot delete asset with existing transactions. Remove transactions first.",
 			);
 		}
@@ -110,7 +110,7 @@ export const removeAsset = authMutation({
 			.first();
 
 		if (latestPrice) {
-			throw new Error(
+			throw new ConvexError(
 				"Cannot delete asset with existing price history. Remove prices first.",
 			);
 		}

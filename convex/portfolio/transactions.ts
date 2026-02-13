@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { authMutation, authQuery } from "../auth";
 import { assertNonNegative, assertPositive, assertTimestamp } from "./utils";
 import { transactionType, transactionValidator } from "./validators";
@@ -58,8 +58,9 @@ export const addTransaction = authMutation({
 		]);
 
 		if (!bucket || bucket.userId !== userId)
-			throw new Error("Bucket not found");
-		if (!asset || asset.userId !== userId) throw new Error("Asset not found");
+			throw new ConvexError("Bucket not found");
+		if (!asset || asset.userId !== userId)
+			throw new ConvexError("Asset not found");
 
 		return await ctx.db.insert("transactions", {
 			userId,
@@ -76,7 +77,7 @@ export const removeTransaction = authMutation({
 		const { userId } = ctx;
 		const existing = await ctx.db.get(args.transactionId);
 		if (!existing || existing.userId !== userId) {
-			throw new Error("Transaction not found");
+			throw new ConvexError("Transaction not found");
 		}
 		await ctx.db.delete(args.transactionId);
 		return null;

@@ -93,6 +93,21 @@ This file tracks cross-feature decisions and changes over time.
   - Use per-asset inline popover for current price update (single numeric field + save/cancel), instead of routing to a separate screen.
   - Keep valuation read model centralized in `listAssetPerformance` so UI does not duplicate cost-basis/P&L calculations.
   - Show explicit missing-price state (`قیمت ثبت نشده`) and render value/P&L as unavailable (`—`) until a price is recorded.
+- **Portfolio SSR data loading policy**:
+  - Keep authentication redirect in `/portfolio` route `beforeLoad` so protection happens before rendering.
+  - Prefetch portfolio Convex queries in route `loader` with `queryClient.ensureQueryData`.
+  - Consume those queries in the page with `useSuspenseQuery` to keep SSR and client hydration consistent.
+  - Consolidate page-level UI state into a single dialog state object plus grouped form error state to reduce local state sprawl.
+
+## 2026-02-13 (continued)
+
+- **Dialog component pattern (unified create/edit)**:
+  - Use single dialog component per entity that handles both create and edit modes.
+  - Accept optional entity data prop (e.g., `bucket`, `asset`) — if provided = edit mode, if not = create mode.
+  - Wrap trigger elements as `children` using `DialogTrigger` from Base UI; each dialog manages its own `open` state internally.
+  - Remove external `open`/`onOpenChange` props and complex discriminator state objects like `DialogState` with `kind` fields.
+  - Unified dialogs: `BucketDialog`, `AssetDialog`, `TransactionDialog` following this pattern.
+  - Rationale: simpler API, self-contained state, no prop drilling for dialog control.
 
 ## Open decisions
 
