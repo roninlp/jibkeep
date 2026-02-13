@@ -12,10 +12,12 @@ Track what is owned (`assets`) and how holdings change over time (`transactions`
 
 ## Current status
 
-- [x] `assets` table exists with `name`, `symbol`, `category`, `currency`, `unit`
+- [x] `assets` table exists with `name`, `category`, `unit`
 - [x] `transactions` table exists with bucket/asset references and buy/sell details
 - [x] Indexes added for bucket, asset, and time-based access
 - [x] CRUD-like functions created for assets and transactions
+- [x] Portfolio UI supports creating assets and registering buy/sell transactions
+- [x] Transaction history is visible in UI by both bucket and asset
 - [ ] Business rule validations (non-negative values, no oversell) not implemented
 
 ## Implementation TODOs
@@ -28,9 +30,9 @@ Track what is owned (`assets`) and how holdings change over time (`transactions`
 
 ## Checks before marking done
 
-- [ ] Every transaction links to both a bucket and an asset
-- [ ] Transaction history can be fetched by bucket and by asset
-- [ ] Data model supports same asset across multiple buckets
+- [x] Every transaction links to both a bucket and an asset
+- [x] Transaction history can be fetched by bucket and by asset
+- [x] Data model supports same asset across multiple buckets
 - [ ] Cost basis approach is documented and consistent
 
 ## Definition of Done
@@ -45,6 +47,11 @@ Track what is owned (`assets`) and how holdings change over time (`transactions`
 
 - **2026-02-12**: Selected detailed transaction model (buy/sell) instead of only simple holdings.
 - **2026-02-12**: Transaction is the bridge between bucket (where) and asset (what).
+- **2026-02-13**: Asset model simplified for IRT-only product assumptions.
+  - Removed optional `symbol` and `currency` from assets.
+  - Kept optional `unit` for quantity semantics.
+- **2026-02-13**: Asset category taxonomy expanded for broader coverage.
+  - Added categories: `forex`, `commodity`, `fund`, `realEstate`, `collectible`.
 
 ## Decision Changes
 
@@ -52,3 +59,12 @@ Track what is owned (`assets`) and how holdings change over time (`transactions`
   - Old: direct quantity/value per asset entry
   - New: transaction-based records with derived holdings
   - Reason: needed accurate investment/cost tracking and future P/L reliability.
+- **2026-02-13**: Added integrated asset + transaction management UX in the portfolio page.
+  - Includes asset creation, transaction registration, and history views by bucket/asset.
+  - Uses shared TanStack form wrappers for consistent validation and Persian UX copy.
+- **2026-02-13**: Refactored portfolio Convex implementation into domain modules for maintainability.
+  - Moved logic from `convex/portfolio.ts` into `convex/portfolio/{buckets,assets,transactions,prices}.ts`.
+  - Kept API compatibility by re-exporting all public functions from `convex/portfolio.ts`.
+- **2026-02-13**: Asset input form reduced to only required fields for this product phase.
+  - Removed `symbol` and `currency` inputs from create/edit dialogs.
+  - Reason: avoid redundant data capture since app reporting currency is fixed to IRT.

@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { createServerFn } from "@tanstack/react-start";
+import { AuthStatusButton } from "@/components/auth/auth-status-button";
 import { DirectionProvider } from "@/components/ui/direction";
 import { authClient } from "@/lib/auth-client";
 import { getToken } from "@/lib/auth-server";
@@ -86,6 +87,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			</head>
 			<body>
 				<DirectionProvider direction="rtl">
+					<div className="mx-auto flex w-full max-w-6xl justify-start px-6 pt-6">
+						<AuthStatusButton />
+					</div>
 					{children}
 					<TanStackDevtools
 						config={{

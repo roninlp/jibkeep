@@ -4,10 +4,15 @@ import { v } from "convex/values";
 
 export const assetCategory = v.union(
 	v.literal("crypto"),
+	v.literal("forex"),
 	v.literal("metal"),
+	v.literal("commodity"),
+	v.literal("fund"),
 	v.literal("cash"),
 	v.literal("bond"),
 	v.literal("stock"),
+	v.literal("realEstate"),
+	v.literal("collectible"),
 	v.literal("other"),
 );
 
@@ -23,9 +28,7 @@ export const bucketFields = {
 export const assetFields = {
 	userId: v.optional(v.string()),
 	name: v.string(),
-	symbol: v.optional(v.string()),
 	category: assetCategory,
-	currency: v.optional(v.string()),
 	unit: v.optional(v.string()),
 };
 

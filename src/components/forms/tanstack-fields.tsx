@@ -156,6 +156,9 @@ function SelectField({
 	const generatedId = React.useId();
 	const fieldId = id ?? `${generatedId}-${field.name}`;
 	const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+	const selectedOptionLabel = options.find(
+		(option) => option.value === field.state.value,
+	)?.label;
 
 	return (
 		<Field orientation="responsive" data-invalid={isInvalid}>
@@ -178,7 +181,9 @@ function SelectField({
 					aria-invalid={isInvalid}
 					className={triggerClassName ?? "min-w-40"}
 				>
-					<SelectValue placeholder={placeholder} />
+					<SelectValue placeholder={placeholder}>
+						{selectedOptionLabel}
+					</SelectValue>
 				</SelectTrigger>
 				<SelectContent alignItemWithTrigger>
 					{options.map((option) => (

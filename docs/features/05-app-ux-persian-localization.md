@@ -20,9 +20,10 @@ Build the app experience around Persian-first terminology and clear portfolio wo
 - [x] Reusable TanStack Form foundation added for app-level form composition
 - [x] Sign in / sign up forms migrated to shared TanStack Form components
 - [x] Portfolio bucket create/edit forms migrated to shared TanStack Form components
-- [ ] Header navigation not updated yet
+- [x] Portfolio buckets/assets management moved to sidebar cards with dialog-based create/edit forms
+- [x] Shared auth status/action control added to app layout header
 - [ ] Persian labels dictionary not centralized yet
-- [ ] Form flows not implemented yet
+- [ ] Transaction and pricing form flows not implemented yet
 
 ## Implementation TODOs
 
@@ -38,10 +39,11 @@ Build the app experience around Persian-first terminology and clear portfolio wo
 - [x] Migrate portfolio bucket create/edit forms to shared `useAppForm` pattern
 - [x] Add reusable auth shell and shared auth schema/defaults for form reuse
 - [x] Extract shared bucket fields abstraction with `withForm` to avoid duplicate field markup
-- [ ] Add sidebar/header nav entry for portfolio
+- [x] Redesign portfolio page to hide forms by default and open create/edit forms in dialogs from sidebar actions
+- [x] Add shared auth control in root layout header
 - [ ] Use Persian labels consistently (`سبدها`, `دارایی`, etc.)
-- [ ] Add forms: create bucket, create asset, add transaction, record price
-- [ ] Add read views: bucket list, asset list, transaction history, latest prices
+- [ ] Add forms: add transaction, record price
+- [ ] Add read views: transaction history, latest prices
 - [ ] Add summary cards for totals and P/L
 
 ## Checks before marking done
@@ -68,6 +70,17 @@ Build the app experience around Persian-first terminology and clear portfolio wo
 - **2026-02-12**: Portfolio Convex functions use shared auth wrappers built with `convex-helpers/server/customFunctions` to inject authenticated `userId` and avoid duplicated checks.
 - **2026-02-13**: TanStack Form is the standard form state layer for new UI forms; app-level wrappers (`useAppForm` + pre-bound field/form components) are the default integration path.
 - **2026-02-13**: Auth and bucket UI forms now use the shared TanStack Form layer, including `withForm` for reusable field groups.
+- **2026-02-13**: Portfolio UI was modularized into feature components for maintainability.
+  - Route now delegates to `src/features/portfolio/portfolio-page.tsx`.
+  - Major portfolio sections are extracted into dedicated components under `src/features/portfolio/components`.
+  - Shared portfolio view constants/schemas/types/helpers are colocated in the same feature folder.
+- **2026-02-13**: Portfolio buckets/assets UX now defaults to list-first management in the sidebar.
+  - Create forms are hidden by default and opened via dialog actions.
+  - Bucket and asset edits are performed in dedicated dialogs.
+  - Page-level transaction history blocks were removed from the default portfolio layout.
+- **2026-02-13**: Authentication status/action UI is now centralized in a shared root-layout component.
+  - `AuthStatusButton` reads session state directly and decides between sign-in and sign-out actions.
+  - Portfolio feature header no longer owns sign-out state/callback props.
 
 ## Decision Changes
 

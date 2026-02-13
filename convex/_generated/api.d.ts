@@ -11,6 +11,12 @@
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
 import type * as portfolio from "../portfolio.js";
+import type * as portfolio_assets from "../portfolio/assets.js";
+import type * as portfolio_buckets from "../portfolio/buckets.js";
+import type * as portfolio_prices from "../portfolio/prices.js";
+import type * as portfolio_transactions from "../portfolio/transactions.js";
+import type * as portfolio_utils from "../portfolio/utils.js";
+import type * as portfolio_validators from "../portfolio/validators.js";
 
 import type {
   ApiFromModules,
@@ -22,6 +28,12 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   http: typeof http;
   portfolio: typeof portfolio;
+  "portfolio/assets": typeof portfolio_assets;
+  "portfolio/buckets": typeof portfolio_buckets;
+  "portfolio/prices": typeof portfolio_prices;
+  "portfolio/transactions": typeof portfolio_transactions;
+  "portfolio/utils": typeof portfolio_utils;
+  "portfolio/validators": typeof portfolio_validators;
 }>;
 
 /**

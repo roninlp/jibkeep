@@ -55,6 +55,31 @@ This file tracks cross-feature decisions and changes over time.
   - Migrate `signin`, `signup`, and portfolio bucket create/edit forms to shared `useAppForm`.
   - Introduce small reusable abstractions to reduce duplication: shared auth shell/layout and shared bucket field group via `withForm`.
   - Keep submission side effects in route-level handlers/mutations while delegating field UI/state to shared form components.
+- **Assets/transactions UX integration**:
+  - Extend portfolio route to include asset creation and buy/sell transaction capture in one authenticated workspace.
+  - Provide transaction history exploration in two operational views: by `bucket` and by `asset`.
+  - Keep all new forms on shared app form primitives (`useAppForm`, `withForm`) for consistent validation and field behavior.
+- **Portfolio backend module structure**:
+  - Split `convex/portfolio.ts` into focused domain modules under `convex/portfolio/` (`buckets`, `assets`, `transactions`, `prices`) with shared validators/utilities.
+  - Keep the public Convex function surface stable by re-exporting through `convex/portfolio.ts` so existing `api.portfolio.*` callers are unchanged.
+- **Portfolio UI module structure**:
+  - Split large `/portfolio` route UI into feature components under `src/features/portfolio/components`.
+  - Move portfolio page composition/state into `src/features/portfolio/portfolio-page.tsx` and keep `src/routes/portfolio.tsx` as route wiring only.
+  - Extract shared portfolio UI constants, schemas, types, and format helpers under `src/features/portfolio`.
+- **Portfolio page UX simplification**:
+  - Use a sidebar-first layout for `سبدها` and `دارایی‌ها` management.
+  - Hide create forms by default; open create/edit forms inside dialogs triggered from card actions.
+  - Remove transaction-history widgets and initialization effects from the default `/portfolio` page.
+- **Auth control centralization**:
+  - Move sign-in/sign-out action UI to a shared root-layout auth control.
+  - Keep feature-level headers (like portfolio) presentation-focused and free of auth mutation state.
+  - Base action behavior on live auth session status instead of passing sign-out callbacks via props.
+- **Asset model simplification**:
+  - Remove asset-level `symbol` and `currency` fields from schema, forms, and Convex APIs.
+  - Keep app currency fixed to IRT and avoid collecting redundant currency metadata per asset.
+- **Asset category expansion**:
+  - Expand asset category taxonomy with: `forex`, `commodity`, `fund`, `realEstate`, `collectible`.
+  - Keep categories enum-driven across Convex schema and frontend validation for consistent filtering and labels.
 
 ## Open decisions
 
